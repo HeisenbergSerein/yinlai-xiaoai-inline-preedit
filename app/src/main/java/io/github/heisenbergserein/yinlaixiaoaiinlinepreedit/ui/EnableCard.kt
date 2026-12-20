@@ -68,7 +68,8 @@ private fun MaterialEnableCard(
             onClick = onOpenManager,
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 48.dp),
+                .heightIn(min = 48.dp)
+                .expressivePress(),
         ) {
             Text(text = stringResource(R.string.open_lsposed))
         }

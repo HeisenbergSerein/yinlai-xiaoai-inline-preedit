@@ -27,8 +27,6 @@ import io.github.heisenbergserein.yinlaixiaoaiinlinepreedit.ui.UiSettings
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.ThemeController
-import top.yukonga.miuix.kmp.theme.darkColorScheme as miuixDarkColorScheme
-import top.yukonga.miuix.kmp.theme.lightColorScheme as miuixLightColorScheme
 
 private val ThemeBrandBlue = Color(0xFF4665B5)
 private val ThemeBrandBlueLight = Color(0xFFB2C5FF)
@@ -68,7 +66,6 @@ fun YinlaiTheme(
                             secondary = Color(0xFFC1C5DD),
                             tertiary = Color(0xFFE0BBDD),
                         )
-
                         else -> expressiveLightColorScheme().copy(
                             primary = ThemeBrandBlue,
                             onPrimary = Color.White,
@@ -88,30 +85,9 @@ fun YinlaiTheme(
             }
 
             UiDesign.MIUIX -> {
-                val miuixController = remember(context, darkTheme, settings.monet) {
-                    val useMonet = settings.monet && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-                    val lightColors = if (!darkTheme && useMonet) {
-                        val dynamic = dynamicLightColorScheme(context)
-                        miuixLightColorScheme(
-                            primary = dynamic.primary,
-                            onPrimary = dynamic.onPrimary,
-                        )
-                    } else {
-                        miuixLightColorScheme()
-                    }
-                    val darkColors = if (darkTheme && useMonet) {
-                        val dynamic = dynamicDarkColorScheme(context)
-                        miuixDarkColorScheme(
-                            primary = dynamic.primary,
-                            onPrimary = dynamic.onPrimary,
-                        )
-                    } else {
-                        miuixDarkColorScheme()
-                    }
+                val miuixController = remember(settings.monet) {
                     ThemeController(
-                        if (darkTheme) ColorSchemeMode.Dark else ColorSchemeMode.Light,
-                        lightColors = lightColors,
-                        darkColors = darkColors,
+                        if (settings.monet) ColorSchemeMode.MonetSystem else ColorSchemeMode.System
                     )
                 }
 
@@ -130,6 +106,5 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
         val base = baseContext
         if (base === this) null else base.findActivity()
     }
-
     else -> null
 }

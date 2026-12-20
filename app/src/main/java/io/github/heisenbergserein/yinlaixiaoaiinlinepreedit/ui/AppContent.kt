@@ -26,7 +26,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.heisenbergserein.yinlaixiaoaiinlinepreedit.R
@@ -72,14 +71,14 @@ internal fun AppContent(
             )
         } else {
             PaddingValues(
-                start = 20.dp,
-                top = innerPadding.calculateTopPadding() + 20.dp,
-                end = 20.dp,
-                bottom = innerPadding.calculateBottomPadding() + 20.dp,
+                start = 16.dp,
+                top = innerPadding.calculateTopPadding() + 16.dp,
+                end = 16.dp,
+                bottom = innerPadding.calculateBottomPadding() + 16.dp,
             )
         }
 
-        val itemSpacing = if (isMiuix) 8.dp else 16.dp
+        val itemSpacing = if (isMiuix) 8.dp else 12.dp
 
         LazyColumn(
             modifier = Modifier
@@ -94,8 +93,9 @@ internal fun AppContent(
                 Column(
                     modifier = Modifier
                         .widthIn(max = MaxContentWidth)
-                        .fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(if (isMiuix) 8.dp else 16.dp),
+                        .fillMaxWidth()
+                        .then(if (!isMiuix) Modifier.staggeredEntrance(0) else Modifier),
+                    verticalArrangement = Arrangement.spacedBy(if (isMiuix) 8.dp else 12.dp),
                 ) {
                     if (isMiuix) {
                         MiuixText(
@@ -109,17 +109,14 @@ internal fun AppContent(
                                     start = 26.dp,
                                     end = 26.dp,
                                     bottom = 8.dp,
-                                )
-                                .graphicsLayer {
-                                    alpha = (1f - collapsedFraction() * 1.5f).coerceIn(0f, 1f)
-                                },
+                                ),
                         )
                     }
 
                     if (twoColumns) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(if (isMiuix) 0.dp else 16.dp),
+                            horizontalArrangement = Arrangement.spacedBy(if (isMiuix) 0.dp else 12.dp),
                             verticalAlignment = Alignment.Top,
                         ) {
                             HeroStatusSection(
@@ -152,7 +149,8 @@ internal fun AppContent(
                     onSettingsChange = onSettingsChange,
                     modifier = Modifier
                         .widthIn(max = MaxContentWidth)
-                        .fillMaxWidth(),
+                        .fillMaxWidth()
+                        .then(if (!isMiuix) Modifier.staggeredEntrance(1) else Modifier),
                 )
             }
 
@@ -163,7 +161,8 @@ internal fun AppContent(
                     onRefresh = onRefresh,
                     modifier = Modifier
                         .widthIn(max = MaxContentWidth)
-                        .fillMaxWidth(),
+                        .fillMaxWidth()
+                        .then(if (!isMiuix) Modifier.staggeredEntrance(2) else Modifier),
                 )
             }
 
@@ -172,7 +171,8 @@ internal fun AppContent(
                     onOpenSource = onOpenSource,
                     modifier = Modifier
                         .widthIn(max = MaxContentWidth)
-                        .fillMaxWidth(),
+                        .fillMaxWidth()
+                        .then(if (!isMiuix) Modifier.staggeredEntrance(3) else Modifier),
                 )
             }
         }

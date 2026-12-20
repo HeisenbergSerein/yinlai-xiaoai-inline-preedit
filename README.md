@@ -3,7 +3,7 @@
 
 **解锁超级小爱输入法「拼音上框」。**
 
-![版本](https://img.shields.io/badge/version-1.0.4-4169E1)
+![版本](https://img.shields.io/badge/version-1.0.5-4169E1)
 ![Android](https://img.shields.io/badge/Android-10%2B-3DDC84)
 ![许可证](https://img.shields.io/badge/license-MIT-7B61A8)
 
@@ -223,7 +223,7 @@ Miuix 模式的卡片、按钮、Switch、选择按钮、分隔线与进度指�
 | 配置 | 版本 |
 | --- | --- |
 | 包名 | `io.github.heisenbergserein.yinlaixiaoaiinlinepreedit` |
-| `versionName` / `versionCode` | `1.0.4` / `5` |
+| `versionName` / `versionCode` | `1.0.5` / `6` |
 | Android Gradle Plugin | `9.5.3` |
 | Kotlin | `2.5.0` |
 | Compose BOM | `2026.12.00` |

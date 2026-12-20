@@ -7,17 +7,17 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.heisenbergserein.yinlaixiaoaiinlinepreedit.R
-import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Text as MiuixText
+import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -70,11 +70,12 @@ private fun MaterialAboutCard(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Button(
+        OutlinedButton(
             onClick = onOpenSource,
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 48.dp),
+                .heightIn(min = 48.dp)
+                .expressivePress(),
         ) {
             Text(text = stringResource(R.string.open_github))
         }
@@ -128,11 +129,8 @@ private fun MiuixAboutCard(
             )
         }
         MiuixInsetDivider()
-        BasicComponent(
+        ArrowPreference(
             title = stringResource(R.string.open_github),
-            endActions = {
-                MiuixChevronRight(color = MiuixTheme.colorScheme.onSurfaceSecondary)
-            },
             onClick = onOpenSource,
         )
     }
