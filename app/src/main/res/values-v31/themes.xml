@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 为 Android 12 及更新版本提供与启动底板同色的系统启动屏。 -->
+<resources>
+    <style name="Theme.Yinlai" parent="@style/Theme.YinlaiBase">
+        <item name="android:windowSplashScreenBackground">#F9F9FF</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+    </style>
+</resources>

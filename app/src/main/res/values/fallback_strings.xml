@@ -1,0 +1,6 @@
+<!-- 提供旧系统外观回落说明与本机包查询未知状态文案。 -->
+<resources>
+    <string name="appearance_monet_fallback">Android 11 及以下不支持莫奈取色，已回落为固定品牌色。</string>
+    <string name="status_host_unknown_title">宿主状态未知</string>
+    <string name="status_host_unknown_message">无法从系统包管理器确认宿主是否安装，请以本机输入验证为准。</string>
+</resources>

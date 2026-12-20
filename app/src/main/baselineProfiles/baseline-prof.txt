@@ -1,0 +1,3 @@
+# 手写启动路径规则；真机 Macrobenchmark 生成的规则可替换本文件。
+HSPLio/github/heisenbergserein/yinlaixiaoaiinlinepreedit/YinlaiApplication;->onCreate()V
+HSPLio/github/heisenbergserein/yinlaixiaoaiinlinepreedit/ui/MainActivity;->onCreate(Landroid/os/Bundle;)V

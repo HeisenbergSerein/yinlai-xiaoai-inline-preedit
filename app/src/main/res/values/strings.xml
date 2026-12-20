@@ -1,0 +1,54 @@
+<!-- 集中保存界面文案，明确区分本机安装检查与 Hook 生效状态。 -->
+<resources>
+    <string name="app_name">茵徕拼音</string>
+    <string name="module_description">解锁超级小爱输入法「拼音上框」：删白名单，走原生上框。</string>
+    <string name="app_subtitle">解锁超级小爱输入法「拼音上框」</string>
+
+    <string name="status_heading">本机检查</string>
+    <string name="status_indicator_description">检查结果：%1$s</string>
+    <string name="status_local_only">仅检查安装信息 · 不探测 Hook 结果</string>
+    <string name="status_loading_title">正在检查本机信息</string>
+    <string name="status_loading_message">读取超级小爱输入法与 LSPosed 管理器是否已安装。</string>
+    <string name="status_host_installed_title">已检测到超级小爱输入法</string>
+    <string name="status_host_installed_message">这只表示输入法已安装。模块是否已生效请在输入框实测，或查看 LSPosed 日志。</string>
+    <string name="status_host_missing_title">未检测到超级小爱输入法</string>
+    <string name="status_host_missing_message">请先安装并启用超级小爱输入法，再为本模块设置作用域。</string>
+
+    <string name="enable_heading">怎么启用</string>
+    <string name="step_number">%1$d</string>
+    <string name="enable_step_one">在 LSPosed 中启用本模块，作用域勾选「超级小爱输入法」。</string>
+    <string name="enable_step_two">在系统应用设置中强行停止超级小爱输入法，或重启手机。</string>
+    <string name="enable_step_three">打开普通输入框打拼音，字母应直接上框，并带有下划线。</string>
+    <string name="enable_native_behavior">密码框、数字框和英文子类型仍由输入法原生处理；模块不拦截输入。</string>
+    <string name="open_lsposed">打开 LSPosed</string>
+    <string name="manager_not_detected">未检测到独立管理器；若使用内置入口，请手动打开 LSPosed。</string>
+    <string name="open_manager_failed">无法打开 LSPosed，请从通知、快捷方式或框架提供的入口手动打开。</string>
+
+    <string name="appearance_heading">外观</string>
+    <string name="appearance_style_label">设计风格</string>
+    <string name="appearance_style_md">Material 3</string>
+    <string name="appearance_style_miuix">Miuix</string>
+    <string name="appearance_monet_title">莫奈取色</string>
+    <string name="appearance_monet_summary">跟随系统壁纸动态取色；关闭后使用固定品牌色，Android 12 以下使用固定色。</string>
+
+    <string name="diagnostics_heading">诊断</string>
+    <string name="host_version_label">超级小爱输入法版本</string>
+    <string name="manager_status_label">LSPosed 管理器</string>
+    <string name="local_check_note">模块是否已生效请在输入框实测，或查看 LSPosed 日志。本页不读取 Hook 结果。</string>
+    <string name="value_loading">正在读取…</string>
+    <string name="value_not_installed">未检测到安装</string>
+    <string name="value_version_unknown">版本未知</string>
+    <string name="value_detected">已检测到</string>
+    <string name="value_not_detected">未检测到</string>
+    <string name="refresh">重新检查本机信息</string>
+    <string name="refreshing">正在检查…</string>
+
+    <string name="about_heading">关于</string>
+    <string name="about_version">版本 1.0.4</string>
+    <string name="about_principle">移除白名单门槛，沿用宿主原生上框；逐键路径零新增 Hook、零模块分配，首次安装仍有冷路径开销。</string>
+    <string name="about_privacy">零权限、零联网，不收集输入内容。</string>
+    <string name="about_license">开源 · MIT 许可证</string>
+    <string name="about_font">保留 MiSans 图标字形方案说明；当前图标未内嵌字体或 MiSans 字形轮廓。</string>
+    <string name="open_github">在 GitHub 查看源码</string>
+    <string name="open_browser_failed">未能打开链接，请使用浏览器访问项目 GitHub 页面。</string>
+</resources>

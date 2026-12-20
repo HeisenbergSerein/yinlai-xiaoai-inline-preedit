@@ -1,0 +1,3 @@
+# 手写启动类规则；真机 Macrobenchmark 生成的启动规则可替换本文件。
+Lio/github/heisenbergserein/yinlaixiaoaiinlinepreedit/YinlaiApplication;
+Lio/github/heisenbergserein/yinlaixiaoaiinlinepreedit/ui/MainActivity;

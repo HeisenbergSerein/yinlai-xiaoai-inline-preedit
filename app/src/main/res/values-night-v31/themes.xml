@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 为深色模式提供同色的 Android 12 系统启动屏。 -->
+<resources>
+    <style name="Theme.Yinlai" parent="@style/Theme.YinlaiBase">
+        <item name="android:windowSplashScreenBackground">#111318</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+    </style>
+</resources>
