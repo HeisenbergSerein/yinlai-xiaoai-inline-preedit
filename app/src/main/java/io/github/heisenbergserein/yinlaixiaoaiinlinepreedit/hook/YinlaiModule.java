@@ -1,8 +1,9 @@
-// 仅在宿主主进程执行冷路径安装；一次性 Hook 安装后立即撤除。
+// 仅在宿主主进程冷路径被动安装；生效或放弃后立即撤除全部 Hook，零常驻。
 package io.github.heisenbergserein.yinlaixiaoaiinlinepreedit.hook;
 
 import android.app.Application;
 import android.inputmethodservice.InputMethodService;
+import android.text.InputType;
 import android.util.Log;
 import android.view.inputmethod.EditorInfo;
 
@@ -21,20 +22,20 @@ import static io.github.libxposed.api.XposedInterface.ExceptionMode.PROTECTIVE;
 import static io.github.libxposed.api.XposedInterface.PRIORITY_DEFAULT;
 
 public final class YinlaiModule extends XposedModule {
-    private static final int MAX_FULL_INSTALL_ATTEMPTS = 3;
+    private static final int MAX_INPUT_ATTEMPTS = 20;
 
     private final AtomicBoolean packageHandled = new AtomicBoolean();
     private final AtomicBoolean applicationHandled = new AtomicBoolean();
-    private final AtomicBoolean inputHandled = new AtomicBoolean();
+    private final AtomicBoolean serviceHandled = new AtomicBoolean();
 
     private ClassLoader hostClassLoader;
     private volatile HookHandle applicationHook;
-    private volatile HookHandle inputMethodHook;
+    private volatile HookHandle serviceHook;
+    private volatile HookHandle inputHook;
     private volatile boolean installed;
-
+    private volatile boolean abandoned;
     private volatile String processName;
-    // known-only 阶段不计入全量安装预算。
-    private int fullInstallAttempts;
+    private int inputAttempts;
     private String currentDetail = "not-attempted";
 
     public YinlaiModule() {
@@ -58,44 +59,44 @@ public final class YinlaiModule extends XposedModule {
                 return;
             }
             hostClassLoader = param.getClassLoader();
-            attemptInstall(false);
-            if (!installed) {
+            attemptInstall();
+            if (!isTerminal()) {
                 installApplicationHook();
+                installServiceHook();
             }
         } catch (Throwable throwable) {
             recordThrowable(throwable);
         }
     }
 
-    private synchronized void attemptInstall(boolean allowFullScan) {
-        if (installed || hostClassLoader == null) {
+    private boolean isTerminal() {
+        return installed || abandoned;
+    }
+
+    private synchronized void attemptInstall() {
+        if (isTerminal() || hostClassLoader == null) {
             return;
         }
-        if (allowFullScan) {
-            if (fullInstallAttempts >= MAX_FULL_INSTALL_ATTEMPTS) {
-                return;
-            }
-            fullInstallAttempts++;
-        }
-
         try {
-            WhitelistUnlock.Result result = allowFullScan
-                    ? WhitelistUnlock.install(hostClassLoader)
-                    : WhitelistUnlock.installKnownOnly(hostClassLoader);
-
-            if (result.isSuccess()) {
-                installed = true;
-                currentDetail = result.detail;
-                logDiagnostic("installed:" + result.detail);
-                return;
-            }
-
-            currentDetail = result.code.name().toLowerCase(Locale.ROOT)
-                    + ":" + result.detail;
-            logDiagnostic(currentDetail);
+            handleResult(WhitelistUnlock.installIfReady(hostClassLoader));
         } catch (Throwable throwable) {
             recordThrowable(throwable);
         }
+        if (isTerminal()) {
+            removeHooks();
+        }
+    }
+
+    private void handleResult(WhitelistUnlock.Result result) {
+        if (result.isSuccess()) {
+            installed = true;
+            logDiagnostic("installed:" + result.detail);
+            return;
+        }
+        if (result.code == WhitelistUnlock.Code.FATAL) {
+            abandoned = true;
+        }
+        logDiagnostic(result.code.name().toLowerCase(Locale.ROOT) + ":" + result.detail);
     }
 
     private synchronized void installApplicationHook() {
@@ -103,53 +104,56 @@ public final class YinlaiModule extends XposedModule {
             return;
         }
         try {
-            Method onCreate = Application.class.getDeclaredMethod("onCreate");
-            applicationHook = hook(onCreate)
+            applicationHook = hook(Application.class.getDeclaredMethod("onCreate"))
                     .setPriority(PRIORITY_DEFAULT)
                     .setExceptionMode(PROTECTIVE)
-                    .intercept(this::interceptApplicationOnCreate);
+                    .intercept(chain -> {
+                        try {
+                            return chain.proceed();
+                        } finally {
+                            if (applicationHandled.compareAndSet(false, true)) {
+                                attemptInstall();
+                            }
+                        }
+                    });
         } catch (Throwable throwable) {
             recordThrowable(throwable);
         }
     }
 
-    private Object interceptApplicationOnCreate(Chain chain) throws Throwable {
-        if (!applicationHandled.compareAndSet(false, true)) {
-            return chain.proceed();
-        }
-
-        try {
-            return chain.proceed();
-        } finally {
-            try {
-                if (!installed) {
-                    attemptInstall(true);
-                }
-                if (!installed) {
-                    installInputMethodHook();
-                }
-            } catch (Throwable throwable) {
-                recordThrowable(throwable);
-            } finally {
-                HookHandle handle = applicationHook;
-                if (unhookQuietly(handle)) {
-                    applicationHook = null;
-                }
-            }
-        }
-    }
-
-    private synchronized void installInputMethodHook() {
-        if (inputMethodHook != null || inputHandled.get() || installed) {
+    private synchronized void installServiceHook() {
+        if (serviceHook != null || serviceHandled.get()) {
             return;
         }
         try {
-            Method onStartInput = InputMethodService.class.getDeclaredMethod(
-                    "onStartInput",
-                    EditorInfo.class,
-                    boolean.class
-            );
-            inputMethodHook = hook(onStartInput)
+            serviceHook = hook(InputMethodService.class.getDeclaredMethod("onCreate"))
+                    .setPriority(PRIORITY_DEFAULT)
+                    .setExceptionMode(PROTECTIVE)
+                    .intercept(chain -> {
+                        try {
+                            return chain.proceed();
+                        } finally {
+                            if (serviceHandled.compareAndSet(false, true)) {
+                                attemptInstall();
+                                if (!isTerminal()) {
+                                    installInputHook(chain.getThisObject().getClass());
+                                }
+                            }
+                        }
+                    });
+        } catch (Throwable throwable) {
+            recordThrowable(throwable);
+        }
+    }
+
+    // 挂宿主子类实际重写的 onStartInput，避免基类 Hook 被子类绕过。
+    private synchronized void installInputHook(Class<?> serviceClass) {
+        if (inputHook != null || isTerminal()) {
+            return;
+        }
+        try {
+            Method onStartInput = findOnStartInput(serviceClass);
+            inputHook = hook(onStartInput)
                     .setPriority(PRIORITY_DEFAULT)
                     .setExceptionMode(PROTECTIVE)
                     .intercept(this::interceptOnStartInput);
@@ -158,54 +162,71 @@ public final class YinlaiModule extends XposedModule {
         }
     }
 
-    private Object interceptOnStartInput(Chain chain) throws Throwable {
-        if (!inputHandled.compareAndSet(false, true)) {
-            return chain.proceed();
+    private static Method findOnStartInput(Class<?> serviceClass) throws NoSuchMethodException {
+        for (Class<?> current = serviceClass;
+             current != null && current != Object.class;
+             current = current.getSuperclass()) {
+            try {
+                return current.getDeclaredMethod("onStartInput", EditorInfo.class, boolean.class);
+            } catch (NoSuchMethodException ignored) {
+            }
         }
+        throw new NoSuchMethodException("onStartInput");
+    }
 
+    private Object interceptOnStartInput(Chain chain) throws Throwable {
+        // 输入开始前后双检：宿主可能在本次会话内才初始化白名单类。
+        attemptInstall();
         try {
             return chain.proceed();
         } finally {
-            try {
-                attemptInstall(false);
-            } catch (Throwable throwable) {
-                recordThrowable(throwable);
-            } finally {
-                HookHandle handle = inputMethodHook;
-                if (unhookQuietly(handle)) {
-                    inputMethodHook = null;
-                }
+            if (!isTerminal()) {
+                attemptInstall();
+            }
+            if (!isTerminal() && isRealInput(chain) && ++inputAttempts >= MAX_INPUT_ATTEMPTS) {
+                abandoned = true;
+                logDiagnostic("abandoned:input-attempts-exhausted");
+                removeHooks();
             }
         }
     }
 
-    private synchronized void recordThrowable(Throwable throwable) {
-        String reason;
+    private static boolean isRealInput(Chain chain) {
         try {
-            reason = throwable == null ? "Unknown" : throwable.getClass().getName();
+            Object arg = chain.getArg(0);
+            return arg instanceof EditorInfo
+                    && ((EditorInfo) arg).inputType != InputType.TYPE_NULL;
         } catch (Throwable ignored) {
-            reason = "Unknown";
+            return false;
         }
-        currentDetail = "reason=" + reason;
-        logDiagnostic(currentDetail);
+    }
+
+    private synchronized void removeHooks() {
+        applicationHook = unhook(applicationHook);
+        serviceHook = unhook(serviceHook);
+        inputHook = unhook(inputHook);
+    }
+
+    private static HookHandle unhook(HookHandle handle) {
+        if (handle == null) {
+            return null;
+        }
+        try {
+            handle.unhook();
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
+    private synchronized void recordThrowable(Throwable throwable) {
+        String reason = throwable == null ? "Unknown" : throwable.getClass().getName();
+        logDiagnostic("reason=" + reason);
     }
 
     private void logDiagnostic(String detail) {
         try {
             log(Log.INFO, "YinlaiPinyin", currentDetail = detail);
         } catch (Throwable ignored) {
-        }
-    }
-
-    private static boolean unhookQuietly(HookHandle handle) {
-        if (handle == null) {
-            return false;
-        }
-        try {
-            handle.unhook();
-            return true;
-        } catch (Throwable ignored) {
-            return false;
         }
     }
 }
