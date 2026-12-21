@@ -39,8 +39,8 @@ android {
         applicationId = "io.github.heisenbergserein.yinlaixiaoaiinlinepreedit"
         minSdk = 29
         targetSdk = 36
-        versionCode = 6
-        versionName = "1.0.5"
+        versionCode = 12
+        versionName = "1.0.11"
         vectorDrawables.useSupportLibrary = true
     }
 
@@ -129,7 +129,6 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.miuix.ui)
     implementation(libs.miuix.preference)
-    implementation(libs.miuix.icons.symbol)
 
     compileOnly(libs.libxposed.api)
     testImplementation(libs.junit)

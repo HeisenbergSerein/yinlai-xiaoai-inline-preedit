@@ -1,36 +1,26 @@
-// 在冷路径安全定位白名单；每个进程最多完整扫描一次，不确定时停止替换。
+// 已知宿主白名单的冷路径替换；不确定即停，不主动初始化宿主类。
 package io.github.heisenbergserein.yinlaixiaoaiinlinepreedit.hook;
 
-import java.lang.reflect.Array;
+import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
+import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
-import java.util.Enumeration;
-import java.util.HashSet;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Set;
 
 public final class WhitelistUnlock {
     private static final String KNOWN_CLASS_NAME = "cb2";
     private static final String KNOWN_FIELD_NAME = "o";
 
-    private static final int MAX_CLASS_NAMES = 8192;
-    private static final int MAX_COMPATIBLE_FIELDS = 64;
-    private static final long SCAN_TIMEOUT_NANOS = 500_000_000L;
-
-    private static final Object SCAN_LOCK = new Object();
-    private static final UnsafeAccess UNSAFE = UnsafeAccess.create();
-    private static boolean fullScanAttempted;
-
     private WhitelistUnlock() {
     }
 
     public enum Code {
-        SUCCESS_KNOWN,
-        SUCCESS_SCAN,
-        NOT_FOUND,
-        AMBIGUOUS,
-        REPLACE_FAILED,
-        ERROR
+        SUCCESS,
+        RETRYABLE,
+        FATAL
     }
 
     public static final class Result {
@@ -39,11 +29,11 @@ public final class WhitelistUnlock {
 
         private Result(Code code, String detail) {
             this.code = code;
-            this.detail = detail == null ? "" : detail;
+            this.detail = detail;
         }
 
         public boolean isSuccess() {
-            return code == Code.SUCCESS_KNOWN || code == Code.SUCCESS_SCAN;
+            return code == Code.SUCCESS;
         }
 
         private static Result of(Code code, String detail) {
@@ -51,272 +41,77 @@ public final class WhitelistUnlock {
         }
     }
 
-    private static final class Candidate {
-        private final Field field;
-
-        private Candidate(Field field) {
-            this.field = field;
-        }
-    }
-
-    public static Result install(ClassLoader classLoader) {
-        return install(classLoader, true);
-    }
-
-    public static Result installKnownOnly(ClassLoader classLoader) {
-        return install(classLoader, false);
-    }
-
-    private static Result install(ClassLoader classLoader, boolean allowScan) {
+    /** 被动尝试：不触发宿主类 clinit，宿主字段只经 Unsafe 访问。 */
+    public static Result installIfReady(ClassLoader classLoader) {
         if (classLoader == null) {
-            return Result.of(Code.ERROR, "null-class-loader");
+            return Result.of(Code.FATAL, "null-class-loader");
         }
-        try {
-            Candidate known = findKnownCandidate(classLoader);
-            if (known != null) {
-                return replace(known, Code.SUCCESS_KNOWN);
-            }
-            return allowScan
-                    ? scanOnce(classLoader)
-                    : Result.of(Code.NOT_FOUND, "known-only-not-found");
-        } catch (Throwable throwable) {
-            return Result.of(Code.ERROR, "install-uncertain-" + reasonClass(throwable));
-        }
-    }
 
-    private static Candidate findKnownCandidate(ClassLoader classLoader) throws Throwable {
-        final Class<?> owner;
         final Field field;
         try {
-            owner = Class.forName(KNOWN_CLASS_NAME, false, classLoader);
+            Class<?> owner = Class.forName(KNOWN_CLASS_NAME, false, classLoader);
             field = owner.getDeclaredField(KNOWN_FIELD_NAME);
         } catch (ClassNotFoundException | NoSuchFieldException missing) {
-            return null;
-        }
-
-        if (!isCompatibleStaticField(field)) {
-            return null;
-        }
-
-        return readMatchingCandidate(field);
-    }
-
-    private static Result scanOnce(ClassLoader classLoader) {
-        synchronized (SCAN_LOCK) {
-            if (fullScanAttempted) {
-                return Result.of(Code.ERROR, "scan-already-attempted");
-            }
-            fullScanAttempted = true;
-        }
-        return scanForCandidate(classLoader);
-    }
-
-    private static Result scanForCandidate(ClassLoader classLoader) {
-        if (UNSAFE == null) {
-            return Result.of(Code.ERROR, "unsafe-unavailable");
-        }
-
-        final long deadline = System.nanoTime() + SCAN_TIMEOUT_NANOS;
-        final Set<String> seenNames = new HashSet<>();
-        Candidate match = null;
-        int classNameCount = 0;
-        int compatibleFieldCount = 0;
-        int dexFileCount = 0;
-
-        try {
-            Object dexElements = findDexElements(classLoader);
-            int elementCount = Array.getLength(dexElements);
-
-            for (int elementIndex = 0; elementIndex < elementCount; elementIndex++) {
-                checkDeadline(deadline);
-                Object element = Array.get(dexElements, elementIndex);
-
-                Object dexFile = readField(element, "dexFile");
-                if (dexFile == null) {
-                    continue;
-                }
-                dexFileCount++;
-
-                Enumeration<?> names = openEntries(dexFile);
-                if (names == null) {
-                    return Result.of(Code.ERROR, "dex-enumeration-failed");
-                }
-
-                while (names.hasMoreElements()) {
-                    checkDeadline(deadline);
-
-                    Object next = names.nextElement();
-                    if (!(next instanceof String)) {
-                        return Result.of(Code.ERROR, "invalid-class-name");
-                    }
-                    String className = (String) next;
-                    if (!isShortTopLevelName(className)) {
-                        continue;
-                    }
-                    if (++classNameCount > MAX_CLASS_NAMES) {
-                        return Result.of(Code.ERROR, "class-name-limit");
-                    }
-                    if (!seenNames.add(className)) {
-                        continue;
-                    }
-
-                    Class<?> owner = Class.forName(className, false, classLoader);
-                    Field[] fields = owner.getDeclaredFields();
-
-                    for (Field field : fields) {
-                        checkDeadline(deadline);
-                        if (!isCompatibleStaticField(field)) {
-                            continue;
-                        }
-                        if (++compatibleFieldCount > MAX_COMPATIBLE_FIELDS) {
-                            return Result.of(Code.ERROR, "compatible-field-limit");
-                        }
-
-                        Candidate candidate = readMatchingCandidate(field);
-                        checkDeadline(deadline);
-                        if (candidate == null) {
-                            continue;
-                        }
-                        if (match != null) {
-                            return Result.of(Code.AMBIGUOUS, "multiple-matches");
-                        }
-                        match = candidate;
-                    }
-                }
-            }
-
-            checkDeadline(deadline);
-            if (dexFileCount == 0) {
-                return Result.of(Code.ERROR, "dex-file-missing");
-            }
-            if (match == null) {
-                return Result.of(Code.NOT_FOUND, "scan-not-found");
-            }
-            return replace(match, Code.SUCCESS_SCAN);
-        } catch (ScanTimeoutException timeout) {
-            return Result.of(Code.ERROR, "scan-timeout");
+            return Result.of(Code.FATAL, "known-structure-missing");
         } catch (Throwable throwable) {
-            return Result.of(Code.ERROR, "scan-uncertain-" + reasonClass(throwable));
+            return Result.of(Code.FATAL, "known-init-" + reasonClass(throwable));
         }
-    }
-
-    private static Candidate readMatchingCandidate(Field field) throws Throwable {
         if (!isCompatibleStaticField(field)) {
-            return null;
-        }
-        Object value = readStaticValue(field);
-        return isTargetSet(value) ? new Candidate(field) : null;
-    }
-
-    private static Result replace(Candidate candidate, Code successCode) {
-        Field field = candidate.field;
-        if (!isCompatibleStaticField(field)) {
-            return Result.of(Code.REPLACE_FAILED, "incompatible-field-type");
+            return Result.of(Code.FATAL, "incompatible-field-type");
         }
 
+        List<String> failures = new ArrayList<>();
+        UnsafeAccess access = UnsafeAccess.acquire(failures);
+        if (access == null) {
+            return Result.of(Code.FATAL, "unsafe-unavailable-" + String.join(";", failures));
+        }
+
+        final UnsafeAccess.Location location;
         try {
-            Object current = readStaticValue(field);
+            location = access.location(field);
+        } catch (Throwable throwable) {
+            return Result.of(
+                    Code.FATAL, "replace-" + access.source + "-offset=" + reasonClass(throwable));
+        }
+
+        final Object current;
+        try {
+            current = access.read(location);
             if (current == AlwaysTrueSet.INSTANCE) {
-                return success(successCode);
+                return Result.of(Code.SUCCESS, "known:" + access.source);
+            }
+            if (current == null) {
+                return Result.of(Code.RETRYABLE, "known-not-ready:" + access.source);
             }
             if (!isTargetSet(current)) {
-                return Result.of(Code.REPLACE_FAILED, "target-changed");
+                return Result.of(Code.FATAL, "target-changed");
             }
         } catch (Throwable throwable) {
-            return Result.of(Code.REPLACE_FAILED, "recheck-" + reasonClass(throwable));
+            return Result.of(
+                    Code.FATAL, "replace-" + access.source + "-read=" + reasonClass(throwable));
         }
 
-        if (!replaceWithUnsafe(field)) {
-            return Result.of(Code.REPLACE_FAILED, "write-state-unknown");
-        }
-
-        if (verifyReplacement(field)) {
-            return success(successCode);
-        }
-
-        return Result.of(Code.REPLACE_FAILED, "write-state-unknown");
-    }
-
-    private static Result success(Code code) {
-        return Result.of(code, code == Code.SUCCESS_KNOWN ? "known" : "scan");
-    }
-
-    private static boolean verifyReplacement(Field field) {
-        if (!isCompatibleStaticField(field)) {
-            return false;
-        }
+        final boolean swapped;
         try {
-            return readStaticValue(field) == AlwaysTrueSet.INSTANCE;
-        } catch (Throwable ignored) {
-            return false;
+            swapped = access.compareAndSwap(location, current, AlwaysTrueSet.INSTANCE);
+        } catch (Throwable throwable) {
+            return Result.of(
+                    Code.FATAL, "replace-" + access.source + "-write=" + reasonClass(throwable));
         }
-    }
 
-    private static Object readStaticValue(Field field) throws Throwable {
-        UnsafeAccess unsafe = UNSAFE;
-        if (unsafe == null) {
-            throw new UnsafeUnavailableException();
-        }
-        return unsafe.getObject(field);
-    }
-
-    private static boolean replaceWithUnsafe(Field field) {
-        if (!isCompatibleStaticField(field) || UNSAFE == null) {
-            return false;
-        }
+        final Object verified;
         try {
-            UNSAFE.putObject(field, AlwaysTrueSet.INSTANCE);
-            return true;
-        } catch (Throwable ignored) {
-            return false;
+            verified = access.read(location);
+        } catch (Throwable throwable) {
+            return Result.of(
+                    Code.FATAL, "replace-" + access.source + "-verify=" + reasonClass(throwable));
         }
-    }
-
-    private static Object findDexElements(ClassLoader classLoader) throws Throwable {
-        Object pathList = readField(classLoader, "pathList");
-        Object dexElements = readField(pathList, "dexElements");
-        if (dexElements == null || !dexElements.getClass().isArray()) {
-            throw new IllegalStateException("invalid-dex-elements");
+        if (verified == AlwaysTrueSet.INSTANCE) {
+            return Result.of(Code.SUCCESS, "known:" + access.source);
         }
-        return dexElements;
-    }
-
-    private static Enumeration<?> openEntries(Object dexFile) throws Throwable {
-        Method entriesMethod = findMethod(dexFile.getClass(), "entries");
-        entriesMethod.setAccessible(true);
-        Object entries = entriesMethod.invoke(dexFile);
-        return entries instanceof Enumeration<?> ? (Enumeration<?>) entries : null;
-    }
-
-    private static Object readField(Object target, String fieldName) throws Throwable {
-        if (target == null) {
-            throw new NullPointerException("null-field-owner");
-        }
-        Field field = findField(target.getClass(), fieldName);
-        field.setAccessible(true);
-        return field.get(target);
-    }
-
-    private static Field findField(Class<?> type, String fieldName)
-            throws NoSuchFieldException {
-        for (Class<?> current = type; current != null; current = current.getSuperclass()) {
-            try {
-                return current.getDeclaredField(fieldName);
-            } catch (NoSuchFieldException ignored) {
-            }
-        }
-        throw new NoSuchFieldException(fieldName);
-    }
-
-    private static Method findMethod(Class<?> type, String methodName)
-            throws NoSuchMethodException {
-        for (Class<?> current = type; current != null; current = current.getSuperclass()) {
-            try {
-                return current.getDeclaredMethod(methodName);
-            } catch (NoSuchMethodException ignored) {
-            }
-        }
-        throw new NoSuchMethodException(methodName);
+        return swapped
+                ? Result.of(Code.FATAL, "write-state-unknown:" + access.source)
+                : Result.of(Code.FATAL, "cas-mismatch:" + access.source);
     }
 
     private static boolean isCompatibleStaticField(Field field) {
@@ -335,98 +130,196 @@ public final class WhitelistUnlock {
         return set.size() == 1 && set.contains(AlwaysTrueSet.ELEMENT);
     }
 
-    private static boolean isShortTopLevelName(String className) {
-        return !className.isEmpty()
-                && className.length() <= 5
-                && className.indexOf('.') < 0
-                && className.indexOf('$') < 0
-                && className.indexOf('/') < 0;
-    }
-
     private static String reasonClass(Throwable throwable) {
-        if (throwable == null) {
-            return "Unknown";
+        Throwable cause = throwable;
+        while (cause instanceof InvocationTargetException
+                && ((InvocationTargetException) cause).getCause() != null) {
+            cause = ((InvocationTargetException) cause).getCause();
         }
-        try {
-            String name = throwable.getClass().getSimpleName();
-            return name.isEmpty() ? throwable.getClass().getName() : name;
-        } catch (Throwable ignored) {
-            return "Unknown";
+        String name = simpleName(cause);
+        Throwable nested = cause.getCause();
+        if (nested != null && nested != cause) {
+            name += ">" + simpleName(nested);
         }
+        return name;
     }
 
-    private static void checkDeadline(long deadline) {
-        if (System.nanoTime() - deadline >= 0L) {
-            throw new ScanTimeoutException();
-        }
+    private static String simpleName(Throwable throwable) {
+        String name = throwable.getClass().getSimpleName();
+        return name.isEmpty() ? throwable.getClass().getName() : name;
     }
 
+    // ART 没有 staticFieldBase/staticFieldOffset；静态字段 base 是声明类，offset 走 Field.getOffset。
     private static final class UnsafeAccess {
         private final Object unsafe;
-        private final Method staticFieldBase;
-        private final Method staticFieldOffset;
-        private final Method getObject;
-        private final Method putObjectVolatile;
+        private final String source;
+        private final Method fieldGetOffset;
+        private final Method getObjectVolatile;
+        private final Method compareAndSwapObject;
 
         private UnsafeAccess(
                 Object unsafe,
-                Method staticFieldBase,
-                Method staticFieldOffset,
-                Method getObject,
-                Method putObjectVolatile
-        ) {
+                String source,
+                Method fieldGetOffset,
+                Method getObjectVolatile,
+                Method compareAndSwapObject) {
             this.unsafe = unsafe;
-            this.staticFieldBase = staticFieldBase;
-            this.staticFieldOffset = staticFieldOffset;
-            this.getObject = getObject;
-            this.putObjectVolatile = putObjectVolatile;
+            this.source = source;
+            this.fieldGetOffset = fieldGetOffset;
+            this.getObjectVolatile = getObjectVolatile;
+            this.compareAndSwapObject = compareAndSwapObject;
         }
 
-        private static UnsafeAccess create() {
+        private static UnsafeAccess acquire(List<String> failures) {
+            final Class<?> type;
             try {
-                Class<?> unsafeClass = Class.forName("sun.misc.Unsafe");
-                Field unsafeField = unsafeClass.getDeclaredField("theUnsafe");
-                unsafeField.setAccessible(true);
-                Object unsafe = unsafeField.get(null);
-
-                return new UnsafeAccess(
-                        unsafe,
-                        unsafeClass.getMethod("staticFieldBase", Field.class),
-                        unsafeClass.getMethod("staticFieldOffset", Field.class),
-                        unsafeClass.getMethod("getObject", Object.class, long.class),
-                        unsafeClass.getMethod(
-                                "putObjectVolatile",
-                                Object.class,
-                                long.class,
-                                Object.class
-                        )
-                );
-            } catch (Throwable ignored) {
+                type = Class.forName("sun.misc.Unsafe");
+            } catch (Throwable throwable) {
+                failures.add("class=" + reasonClass(throwable));
                 return null;
+            }
+
+            Method fieldGetOffset = declaredMethod(
+                    Field.class, "Field.getOffset", "getOffset", failures);
+            if (fieldGetOffset == null) {
+                return null;
+            }
+            Method getObjectVolatile = declaredMethod(
+                    type, "getObjectVolatile", "getObjectVolatile",
+                    failures, Object.class, long.class);
+            if (getObjectVolatile == null) {
+                return null;
+            }
+            Method compareAndSwapObject = declaredMethod(
+                    type, "compareAndSwapObject", "compareAndSwapObject",
+                    failures, Object.class, long.class, Object.class, Object.class);
+            if (compareAndSwapObject == null) {
+                return null;
+            }
+
+            Object instance = singleton(type, "THE_ONE", failures);
+            if (instance != null) {
+                return new UnsafeAccess(
+                        instance, "unsafe-THE_ONE",
+                        fieldGetOffset, getObjectVolatile, compareAndSwapObject);
+            }
+
+            instance = singleton(type, "theUnsafe", failures);
+            if (instance != null) {
+                return new UnsafeAccess(
+                        instance, "unsafe-theUnsafe",
+                        fieldGetOffset, getObjectVolatile, compareAndSwapObject);
+            }
+
+            final Constructor<?> constructor;
+            try {
+                constructor = type.getDeclaredConstructor();
+            } catch (Throwable throwable) {
+                failures.add("ctor:lookup=" + reasonClass(throwable));
+                return null;
+            }
+            try {
+                constructor.setAccessible(true);
+            } catch (Throwable throwable) {
+                failures.add("ctor:access=" + reasonClass(throwable));
+                return null;
+            }
+
+            try {
+                instance = constructor.newInstance();
+            } catch (Throwable throwable) {
+                failures.add("ctor:new=" + reasonClass(throwable));
+                return null;
+            }
+            return new UnsafeAccess(
+                    instance, "unsafe-ctor",
+                    fieldGetOffset, getObjectVolatile, compareAndSwapObject);
+        }
+
+        private static Object singleton(Class<?> type, String name, List<String> failures) {
+            final Field field;
+            try {
+                field = type.getDeclaredField(name);
+            } catch (Throwable throwable) {
+                failures.add(name + ":field=" + reasonClass(throwable));
+                return null;
+            }
+            try {
+                field.setAccessible(true);
+            } catch (Throwable throwable) {
+                failures.add(name + ":access=" + reasonClass(throwable));
+                return null;
+            }
+
+            final Object instance;
+            try {
+                instance = field.get(null);
+            } catch (Throwable throwable) {
+                failures.add(name + ":get=" + reasonClass(throwable));
+                return null;
+            }
+            if (instance == null) {
+                failures.add(name + ":null");
+            }
+            return instance;
+        }
+
+        private static Method declaredMethod(
+                Class<?> type,
+                String label,
+                String name,
+                List<String> failures,
+                Class<?>... parameterTypes) {
+            final Method method;
+            try {
+                method = type.getDeclaredMethod(name, parameterTypes);
+            } catch (Throwable throwable) {
+                failures.add("lookup:" + label + "=" + reasonClass(throwable));
+                return null;
+            }
+            try {
+                method.setAccessible(true);
+            } catch (Throwable throwable) {
+                failures.add("access:" + label + "=" + reasonClass(throwable));
+                return null;
+            }
+            return method;
+        }
+
+        private Location location(Field field) throws Throwable {
+            Object base = field.getDeclaringClass();
+            long offset = ((Number) invoke(fieldGetOffset, field)).longValue();
+            return new Location(base, offset);
+        }
+
+        private Object read(Location location) throws Throwable {
+            return invoke(getObjectVolatile, unsafe, location.base, location.offset);
+        }
+
+        private boolean compareAndSwap(Location location, Object expected, Object value)
+                throws Throwable {
+            return (Boolean) invoke(
+                    compareAndSwapObject, unsafe, location.base, location.offset, expected, value);
+        }
+
+        private Object invoke(Method method, Object receiver, Object... arguments)
+                throws Throwable {
+            try {
+                return method.invoke(receiver, arguments);
+            } catch (InvocationTargetException exception) {
+                Throwable cause = exception.getCause();
+                throw cause == null ? exception : cause;
             }
         }
 
-        private Object getObject(Field field) throws Throwable {
-            Object base = staticFieldBase.invoke(unsafe, field);
-            long offset = ((Number) staticFieldOffset.invoke(unsafe, field)).longValue();
-            return getObject.invoke(unsafe, base, offset);
-        }
+        private static final class Location {
+            private final Object base;
+            private final long offset;
 
-        private void putObject(Field field, Object value) throws Throwable {
-            Object base = staticFieldBase.invoke(unsafe, field);
-            long offset = ((Number) staticFieldOffset.invoke(unsafe, field)).longValue();
-            putObjectVolatile.invoke(unsafe, base, offset, value);
-        }
-    }
-
-    private static final class UnsafeUnavailableException extends IllegalStateException {
-        private UnsafeUnavailableException() {
-            super("unsafe-unavailable");
-        }
-    }
-
-    private static final class ScanTimeoutException extends RuntimeException {
-        private ScanTimeoutException() {
+            private Location(Object base, long offset) {
+                this.base = base;
+                this.offset = offset;
+            }
         }
     }
 }
