@@ -1,4 +1,4 @@
-// 验证候选字段类型契约、替换回读身份和候选判断异常的 fail-safe 行为。
+// 验证候选字段类型契约与目标集判断边界。
 package io.github.heisenbergserein.yinlaixiaoaiinlinepreedit;
 
 import org.junit.Test;
@@ -58,69 +58,39 @@ public final class WhitelistUnlockTest {
     }
 
     @Test
-    public void verificationRequiresSingletonIdentity() throws Exception {
-        Method verify = WhitelistUnlock.class.getDeclaredMethod("verifyReplacement", Field.class);
-        verify.setAccessible(true);
-        Field field = WhitelistUnlockTest.class.getDeclaredField("target");
+    public void targetSetRequiresSingletonElement() throws Exception {
+        Method isTargetSet = WhitelistUnlock.class.getDeclaredMethod("isTargetSet", Object.class);
+        isTargetSet.setAccessible(true);
 
-        try {
-            target = new AbstractSet<String>() {
-                @Override
-                public boolean contains(Object ignored) {
-                    return true;
-                }
-
-                @Override
-                public Iterator<String> iterator() {
-                    return Collections.singleton(
-                            "com.android.quicksearchbox"
-                    ).iterator();
-                }
-
-                @Override
-                public int size() {
-                    return 1;
-                }
-            };
-            assertFalse((Boolean) verify.invoke(null, field));
-
-            target = AlwaysTrueSet.INSTANCE;
-            assertTrue((Boolean) verify.invoke(null, field));
-        } finally {
-            target = null;
-        }
+        assertTrue((Boolean) isTargetSet.invoke(
+                null, Collections.singleton("com.android.quicksearchbox")
+        ));
+        assertFalse((Boolean) isTargetSet.invoke(
+                null, Collections.singleton(new Object())
+        ));
     }
 
     @Test
-    public void candidateFailurePropagatesAsUncertainty() throws Exception {
-        Method read = WhitelistUnlock.class.getDeclaredMethod(
-                "readMatchingCandidate",
-                Field.class
-        );
-        read.setAccessible(true);
-        Field field = WhitelistUnlockTest.class.getDeclaredField("target");
+    public void targetSetSizeFailurePropagates() throws Exception {
+        Method isTargetSet = WhitelistUnlock.class.getDeclaredMethod("isTargetSet", Object.class);
+        isTargetSet.setAccessible(true);
+        Set<String> unreadableSet = new AbstractSet<String>() {
+            @Override
+            public Iterator<String> iterator() {
+                return Collections.emptyIterator();
+            }
+
+            @Override
+            public int size() {
+                throw new IllegalStateException("unreadable-candidate");
+            }
+        };
 
         try {
-            target = new AbstractSet<String>() {
-                @Override
-                public Iterator<String> iterator() {
-                    return Collections.emptyIterator();
-                }
-
-                @Override
-                public int size() {
-                    throw new IllegalStateException("unreadable-candidate");
-                }
-            };
-
-            try {
-                read.invoke(null, field);
-                fail("不可判定候选不能返回 null 并让扫描继续替换。");
-            } catch (InvocationTargetException expected) {
-                assertTrue(expected.getCause() instanceof IllegalStateException);
-            }
-        } finally {
-            target = null;
+            isTargetSet.invoke(null, unreadableSet);
+            fail("不可判定候选不能被当作非目标集吞掉。");
+        } catch (InvocationTargetException expected) {
+            assertTrue(expected.getCause() instanceof IllegalStateException);
         }
     }
 }

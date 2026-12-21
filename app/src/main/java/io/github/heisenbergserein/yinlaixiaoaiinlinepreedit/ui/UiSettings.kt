@@ -20,7 +20,7 @@ data class UiSettings(
     val monet: Boolean = true,
 )
 
-val LocalUiDesign = staticCompositionLocalOf { UiDesign.MD }
+val LocalUiDesign = staticCompositionLocalOf { UiSettings().design }
 
 internal interface UiSettingsPreferences {
     fun readSettings(): UiSettings
@@ -200,19 +200,20 @@ object UiSettingsStore {
         private val preferences: SharedPreferences,
     ) : UiSettingsPreferences {
         override fun readSettings(): UiSettings {
+            val defaults = UiSettings()
             val design = try {
                 UiDesign.valueOf(
-                    preferences.getString(KEY_DESIGN, UiDesign.MIUIX.name)
-                        ?: UiDesign.MIUIX.name,
+                    preferences.getString(KEY_DESIGN, defaults.design.name)
+                        ?: defaults.design.name,
                 )
             } catch (_: Exception) {
-                UiDesign.MIUIX
+                defaults.design
             }
 
             val monet = try {
-                preferences.getBoolean(KEY_MONET, true)
+                preferences.getBoolean(KEY_MONET, defaults.monet)
             } catch (_: Exception) {
-                true
+                defaults.monet
             }
 
             return UiSettings(

@@ -36,30 +36,6 @@ import top.yukonga.miuix.kmp.basic.HorizontalDivider as MiuixDivider
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
-internal fun uiBackgroundColor(): Color =
-    if (LocalUiDesign.current == UiDesign.MIUIX) {
-        MiuixTheme.colorScheme.background
-    } else {
-        MaterialTheme.colorScheme.background
-    }
-
-@Composable
-internal fun uiSurfaceColor(): Color =
-    if (LocalUiDesign.current == UiDesign.MIUIX) {
-        MiuixTheme.colorScheme.surfaceContainer
-    } else {
-        MaterialTheme.colorScheme.surfaceContainerLow
-    }
-
-@Composable
-internal fun uiOnSurfaceColor(): Color =
-    if (LocalUiDesign.current == UiDesign.MIUIX) {
-        MiuixTheme.colorScheme.onSurface
-    } else {
-        MaterialTheme.colorScheme.onSurface
-    }
-
-@Composable
 internal fun uiOnSurfaceVariantColor(): Color =
     if (LocalUiDesign.current == UiDesign.MIUIX) {
         MiuixTheme.colorScheme.onSurfaceVariantSummary
@@ -73,14 +49,6 @@ internal fun uiPrimaryColor(): Color =
         MiuixTheme.colorScheme.primary
     } else {
         MaterialTheme.colorScheme.primary
-    }
-
-@Composable
-internal fun uiOutlineColor(): Color =
-    if (LocalUiDesign.current == UiDesign.MIUIX) {
-        MiuixTheme.colorScheme.dividerLine
-    } else {
-        MaterialTheme.colorScheme.outlineVariant
     }
 
 @Composable

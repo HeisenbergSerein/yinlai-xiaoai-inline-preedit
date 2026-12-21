@@ -1,4 +1,3 @@
-// 仅在宿主主进程冷路径被动安装；生效或放弃后立即撤除全部 Hook，零常驻。
 package io.github.heisenbergserein.yinlaixiaoaiinlinepreedit.hook;
 
 import android.app.Application;
@@ -10,6 +9,7 @@ import android.view.inputmethod.EditorInfo;
 import java.lang.reflect.Method;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import io.github.heisenbergserein.yinlaixiaoaiinlinepreedit.PackageNames;
 import io.github.libxposed.api.XposedInterface.Chain;
@@ -27,6 +27,7 @@ public final class YinlaiModule extends XposedModule {
     private final AtomicBoolean packageHandled = new AtomicBoolean();
     private final AtomicBoolean applicationHandled = new AtomicBoolean();
     private final AtomicBoolean serviceHandled = new AtomicBoolean();
+    private final AtomicInteger inputAttempts = new AtomicInteger();
 
     private ClassLoader hostClassLoader;
     private volatile HookHandle applicationHook;
@@ -35,8 +36,7 @@ public final class YinlaiModule extends XposedModule {
     private volatile boolean installed;
     private volatile boolean abandoned;
     private volatile String processName;
-    private int inputAttempts;
-    private String currentDetail = "not-attempted";
+    private volatile String currentDetail = "not-attempted";
 
     public YinlaiModule() {
     }
@@ -62,10 +62,12 @@ public final class YinlaiModule extends XposedModule {
             attemptInstall();
             if (!isTerminal()) {
                 installApplicationHook();
+            }
+            if (!isTerminal()) {
                 installServiceHook();
             }
         } catch (Throwable throwable) {
-            recordThrowable(throwable);
+            recordThrowable("package-ready", throwable);
         }
     }
 
@@ -80,7 +82,7 @@ public final class YinlaiModule extends XposedModule {
         try {
             handleResult(WhitelistUnlock.installIfReady(hostClassLoader));
         } catch (Throwable throwable) {
-            recordThrowable(throwable);
+            recordThrowable("attempt-install", throwable);
         }
         if (isTerminal()) {
             removeHooks();
@@ -95,12 +97,15 @@ public final class YinlaiModule extends XposedModule {
         }
         if (result.code == WhitelistUnlock.Code.FATAL) {
             abandoned = true;
+            logDiagnostic("abandoned:" + result.detail);
+            removeHooks();
+            return;
         }
         logDiagnostic(result.code.name().toLowerCase(Locale.ROOT) + ":" + result.detail);
     }
 
     private synchronized void installApplicationHook() {
-        if (applicationHook != null || applicationHandled.get()) {
+        if (applicationHook != null || applicationHandled.get() || isTerminal()) {
             return;
         }
         try {
@@ -108,21 +113,33 @@ public final class YinlaiModule extends XposedModule {
                     .setPriority(PRIORITY_DEFAULT)
                     .setExceptionMode(PROTECTIVE)
                     .intercept(chain -> {
+                        if (isTerminal()) {
+                            removeHooks();
+                            return chain.proceed();
+                        }
                         try {
                             return chain.proceed();
                         } finally {
                             if (applicationHandled.compareAndSet(false, true)) {
-                                attemptInstall();
+                                removeApplicationHook();
+                                if (!isTerminal()) {
+                                    attemptInstall();
+                                }
+                            } else if (isTerminal()) {
+                                removeHooks();
+                            } else {
+                                // 一次性闩锁已消费：只重试自撤，不牵连其他未终态路径。
+                                removeApplicationHook();
                             }
                         }
                     });
         } catch (Throwable throwable) {
-            recordThrowable(throwable);
+            failHook("application", throwable);
         }
     }
 
     private synchronized void installServiceHook() {
-        if (serviceHook != null || serviceHandled.get()) {
+        if (serviceHook != null || serviceHandled.get() || isTerminal()) {
             return;
         }
         try {
@@ -130,23 +147,38 @@ public final class YinlaiModule extends XposedModule {
                     .setPriority(PRIORITY_DEFAULT)
                     .setExceptionMode(PROTECTIVE)
                     .intercept(chain -> {
+                        if (isTerminal()) {
+                            removeHooks();
+                            return chain.proceed();
+                        }
                         try {
                             return chain.proceed();
                         } finally {
                             if (serviceHandled.compareAndSet(false, true)) {
-                                attemptInstall();
-                                if (!isTerminal()) {
+                                if (isTerminal()) {
+                                    removeHooks();
+                                } else {
                                     installInputHook(chain.getThisObject().getClass());
+                                    if (!isTerminal()) {
+                                        removeServiceHook();
+                                    }
+                                    if (!isTerminal()) {
+                                        attemptInstall();
+                                    }
                                 }
+                            } else if (isTerminal()) {
+                                removeHooks();
+                            } else {
+                                // 一次性闩锁已消费：只重试自撤，不牵连 Input 路径。
+                                removeServiceHook();
                             }
                         }
                     });
         } catch (Throwable throwable) {
-            recordThrowable(throwable);
+            failHook("service", throwable);
         }
     }
 
-    // 挂宿主子类实际重写的 onStartInput，避免基类 Hook 被子类绕过。
     private synchronized void installInputHook(Class<?> serviceClass) {
         if (inputHook != null || isTerminal()) {
             return;
@@ -158,7 +190,7 @@ public final class YinlaiModule extends XposedModule {
                     .setExceptionMode(PROTECTIVE)
                     .intercept(this::interceptOnStartInput);
         } catch (Throwable throwable) {
-            recordThrowable(throwable);
+            failHook("input", throwable);
         }
     }
 
@@ -175,18 +207,24 @@ public final class YinlaiModule extends XposedModule {
     }
 
     private Object interceptOnStartInput(Chain chain) throws Throwable {
-        // 输入开始前后双检：宿主可能在本次会话内才初始化白名单类。
+        if (isTerminal()) {
+            removeHooks();
+            return chain.proceed();
+        }
+
         attemptInstall();
         try {
             return chain.proceed();
         } finally {
-            if (!isTerminal()) {
+            if (isTerminal()) {
+                removeHooks();
+            } else {
                 attemptInstall();
             }
-            if (!isTerminal() && isRealInput(chain) && ++inputAttempts >= MAX_INPUT_ATTEMPTS) {
-                abandoned = true;
-                logDiagnostic("abandoned:input-attempts-exhausted");
-                removeHooks();
+            if (!isTerminal()
+                    && isRealInput(chain)
+                    && inputAttempts.incrementAndGet() >= MAX_INPUT_ATTEMPTS) {
+                abandon("abandoned:input-attempts-exhausted");
             }
         }
     }
@@ -201,31 +239,89 @@ public final class YinlaiModule extends XposedModule {
         }
     }
 
-    private synchronized void removeHooks() {
-        applicationHook = unhook(applicationHook);
-        serviceHook = unhook(serviceHook);
-        inputHook = unhook(inputHook);
+    // 自撤失败只保留句柄待后续入口/终态清理重试；未终态时不得连带撤掉其他路径，
+    // 否则一次 unhook 失败就会误杀尚可成功的安装机会。已终态时才升级为全量清理。
+    private synchronized void removeApplicationHook() {
+        if (!unhook("application", applicationHook, () -> applicationHook = null) && isTerminal()) {
+            removeHooks();
+        }
     }
 
-    private static HookHandle unhook(HookHandle handle) {
+    private synchronized void removeServiceHook() {
+        if (!unhook("service", serviceHook, () -> serviceHook = null) && isTerminal()) {
+            removeHooks();
+        }
+    }
+
+    private synchronized void removeHooks() {
+        unhook("application", applicationHook, () -> applicationHook = null);
+        unhook("service", serviceHook, () -> serviceHook = null);
+        unhook("input", inputHook, () -> inputHook = null);
+    }
+
+    private boolean unhook(String hookName, HookHandle handle, Runnable clearHandle) {
         if (handle == null) {
-            return null;
+            return true;
         }
         try {
             handle.unhook();
-        } catch (Throwable ignored) {
+            clearHandle.run();
+            return true;
+        } catch (Throwable throwable) {
+            recordUnhookFailure(hookName, throwable);
+            return false;
         }
-        return null;
     }
 
-    private synchronized void recordThrowable(Throwable throwable) {
-        String reason = throwable == null ? "Unknown" : throwable.getClass().getName();
-        logDiagnostic("reason=" + reason);
+    private synchronized void failHook(String hookName, Throwable throwable) {
+        if (!isTerminal()) {
+            abandoned = true;
+        }
+        logDiagnostic("abandoned:" + hookName + "-hook:" + throwableType(throwable));
+        removeHooks();
     }
 
-    private void logDiagnostic(String detail) {
+    private synchronized void recordThrowable(String stage, Throwable throwable) {
+        if (!isTerminal()) {
+            abandoned = true;
+        }
+        logDiagnostic("abandoned:" + stage + ":" + throwableType(throwable));
+        removeHooks();
+    }
+
+    private synchronized void recordUnhookFailure(String hookName, Throwable throwable) {
+        // 仅记录并保留句柄：unhook 失败不改变终态，未终态路径继续尝试安装，
+        // 存活 Hook 的后续入口或终态清理会再重试撤除。
+        logDiagnostic("unhook-failed:" + hookName + ":" + throwableType(throwable));
+    }
+
+    private synchronized void abandon(String detail) {
+        if (!isTerminal()) {
+            abandoned = true;
+            logDiagnostic(detail);
+        }
+        removeHooks();
+    }
+
+    private static String throwableType(Throwable throwable) {
+        if (throwable == null) {
+            return "Unknown";
+        }
+        String name = throwable.getClass().getName();
+        Throwable cause = throwable.getCause();
+        if (cause != null && cause != throwable) {
+            name += ">" + cause.getClass().getName();
+        }
+        return name;
+    }
+
+    private synchronized void logDiagnostic(String detail) {
+        if (detail.equals(currentDetail)) {
+            return;
+        }
+        currentDetail = detail;
         try {
-            log(Log.INFO, "YinlaiPinyin", currentDetail = detail);
+            log(Log.INFO, "YinlaiPinyin", detail);
         } catch (Throwable ignored) {
         }
     }

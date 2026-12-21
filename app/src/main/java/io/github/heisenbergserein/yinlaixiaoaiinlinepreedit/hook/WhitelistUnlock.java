@@ -1,4 +1,3 @@
-// 已知宿主白名单的冷路径替换；不确定即停，不主动初始化宿主类。
 package io.github.heisenbergserein.yinlaixiaoaiinlinepreedit.hook;
 
 import java.lang.reflect.Constructor;
@@ -13,6 +12,7 @@ import java.util.Set;
 public final class WhitelistUnlock {
     private static final String KNOWN_CLASS_NAME = "cb2";
     private static final String KNOWN_FIELD_NAME = "o";
+    private static volatile UnsafeAccess cachedUnsafeAccess;
 
     private WhitelistUnlock() {
     }
@@ -61,7 +61,7 @@ public final class WhitelistUnlock {
         }
 
         List<String> failures = new ArrayList<>();
-        UnsafeAccess access = UnsafeAccess.acquire(failures);
+        UnsafeAccess access = getUnsafeAccess(failures);
         if (access == null) {
             return Result.of(Code.FATAL, "unsafe-unavailable-" + String.join(";", failures));
         }
@@ -112,6 +112,24 @@ public final class WhitelistUnlock {
         return swapped
                 ? Result.of(Code.FATAL, "write-state-unknown:" + access.source)
                 : Result.of(Code.FATAL, "cas-mismatch:" + access.source);
+    }
+
+    private static UnsafeAccess getUnsafeAccess(List<String> failures) {
+        UnsafeAccess access = cachedUnsafeAccess;
+        if (access != null) {
+            return access;
+        }
+        synchronized (WhitelistUnlock.class) {
+            access = cachedUnsafeAccess;
+            if (access != null) {
+                return access;
+            }
+            access = UnsafeAccess.acquire(failures);
+            if (access != null) {
+                cachedUnsafeAccess = access;
+            }
+            return access;
+        }
     }
 
     private static boolean isCompatibleStaticField(Field field) {

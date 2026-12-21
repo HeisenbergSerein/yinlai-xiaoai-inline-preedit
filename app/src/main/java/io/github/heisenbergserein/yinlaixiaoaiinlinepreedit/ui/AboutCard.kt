@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import io.github.heisenbergserein.yinlaixiaoaiinlinepreedit.BuildConfig
 import io.github.heisenbergserein.yinlaixiaoaiinlinepreedit.R
 import top.yukonga.miuix.kmp.basic.Text as MiuixText
 import top.yukonga.miuix.kmp.preference.ArrowPreference
@@ -45,7 +46,7 @@ private fun MaterialAboutCard(
 ) {
     SectionCard(title = R.string.about_heading, modifier = modifier) {
         Text(
-            text = stringResource(R.string.about_version),
+            text = stringResource(R.string.about_version, BuildConfig.VERSION_NAME),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.primary,
         )
@@ -95,7 +96,7 @@ private fun MiuixAboutCard(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             MiuixText(
-                text = stringResource(R.string.about_version),
+                text = stringResource(R.string.about_version, BuildConfig.VERSION_NAME),
                 style = MiuixTheme.textStyles.footnote1,
                 color = MiuixTheme.colorScheme.primary,
             )

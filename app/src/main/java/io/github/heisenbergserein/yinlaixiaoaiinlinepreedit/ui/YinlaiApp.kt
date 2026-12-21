@@ -71,14 +71,13 @@ fun YinlaiApp(
                 }
             }
         },
-    ) { innerPadding, collapsedFraction ->
+    ) { innerPadding ->
         AppContent(
             settings = settings,
             state = state,
             refreshing = refreshing,
             heroVisible = heroVisible,
             innerPadding = innerPadding,
-            collapsedFraction = collapsedFraction,
             listState = listState,
             onSettingsChange = onSettingsChange,
             onOpenManager = openManager,

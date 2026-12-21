@@ -2,9 +2,7 @@
 
 package io.github.heisenbergserein.yinlaixiaoaiinlinepreedit.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -12,20 +10,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.heisenbergserein.yinlaixiaoaiinlinepreedit.R
@@ -39,7 +30,6 @@ internal fun AppContent(
     refreshing: Boolean,
     heroVisible: Boolean,
     innerPadding: PaddingValues,
-    collapsedFraction: () -> Float,
     listState: LazyListState,
     onSettingsChange: ((UiSettings) -> UiSettings) -> Unit,
     onOpenManager: () -> Unit,
@@ -53,16 +43,6 @@ internal fun AppContent(
         modifier = modifier.fillMaxSize(),
     ) {
         val twoColumns = maxWidth >= MaxContentWidth
-
-        if (isMiuix) {
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .background(MiuixTheme.colorScheme.surface),
-            )
-        } else {
-            MaterialBackground(modifier = Modifier.matchParentSize())
-        }
 
         val contentPadding = if (isMiuix) {
             PaddingValues(
@@ -176,73 +156,5 @@ internal fun AppContent(
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun MaterialBackground(
-    modifier: Modifier = Modifier,
-) {
-    val backgroundColor = MaterialTheme.colorScheme.background
-    val primaryColor = MaterialTheme.colorScheme.primary
-    val secondaryColor = MaterialTheme.colorScheme.onSurfaceVariant
-
-    val backgroundBrush = remember(
-        backgroundColor,
-        primaryColor,
-        secondaryColor,
-    ) {
-        Brush.linearGradient(
-            colors = listOf(
-                primaryColor
-                    .copy(alpha = 0.18f)
-                    .compositeOver(backgroundColor),
-                backgroundColor,
-                secondaryColor
-                    .copy(alpha = 0.10f)
-                    .compositeOver(backgroundColor),
-            ),
-        )
-    }
-
-    Box(modifier = modifier) {
-        Box(
-            modifier = Modifier
-                .matchParentSize()
-                .background(backgroundBrush),
-        )
-
-        Box(
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .offset(x = 72.dp, y = 52.dp)
-                .size(220.dp)
-                .background(
-                    color = primaryColor.copy(alpha = 0.16f),
-                    shape = CircleShape,
-                ),
-        )
-
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomStart)
-                .offset(x = (-76).dp, y = 84.dp)
-                .size(260.dp)
-                .background(
-                    color = secondaryColor.copy(alpha = 0.12f),
-                    shape = CircleShape,
-                ),
-        )
-
-        Box(
-            modifier = Modifier
-                .align(Alignment.CenterEnd)
-                .offset(x = 54.dp, y = (-96).dp)
-                .size(128.dp)
-                .background(
-                    color = primaryColor.copy(alpha = 0.10f),
-                    shape = CircleShape,
-                ),
-        )
     }
 }

@@ -168,13 +168,7 @@ private fun MiuixHeroStatusCard(
         MiuixCard(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp)
-                .animateContentSize(
-                    animationSpec = spring(
-                        dampingRatio = Spring.DampingRatioNoBouncy,
-                        stiffness = Spring.StiffnessMediumLow,
-                    ),
-                ),
+                .padding(horizontal = 12.dp),
             cornerRadius = 16.dp,
             insideMargin = PaddingValues(16.dp),
         ) {
@@ -186,24 +180,16 @@ private fun MiuixHeroStatusCard(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(10.dp)
-                            .background(
-                                color = presentation.tone.color(),
-                                shape = CircleShape,
-                            )
-                            .semantics {
-                                contentDescription = statusDescription
-                            },
-                    )
                     MiuixText(
                         text = title,
                         style = MiuixTheme.textStyles.title2,
                         color = MiuixTheme.colorScheme.onSurfaceContainer,
                         modifier = Modifier
                             .weight(1f)
-                            .semantics { heading() },
+                            .semantics {
+                                heading()
+                                contentDescription = statusDescription
+                            },
                     )
                 }
 

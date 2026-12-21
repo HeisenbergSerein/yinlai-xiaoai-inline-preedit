@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.heisenbergserein.yinlaixiaoaiinlinepreedit.R
+import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Button as MiuixButton
 import top.yukonga.miuix.kmp.basic.ButtonDefaults as MiuixButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text as MiuixText
@@ -175,37 +176,14 @@ private fun MiuixInstructionStep(
     number: Int,
     text: String,
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.Top,
-    ) {
-        Box(
-            modifier = Modifier
-                .defaultMinSize(minWidth = 26.dp, minHeight = 26.dp)
-                .background(
-                    color = MiuixTheme.colorScheme.primary.copy(alpha = 0.14f),
-                    shape = CircleShape,
-                )
-                .padding(horizontal = 8.dp, vertical = 4.dp),
-            contentAlignment = Alignment.Center,
-        ) {
+    BasicComponent(
+        title = text,
+        startAction = {
             MiuixText(
                 text = stringResource(R.string.step_number, number),
-                style = MiuixTheme.textStyles.footnote1,
+                style = MiuixTheme.textStyles.body2,
                 color = MiuixTheme.colorScheme.primary,
             )
-        }
-
-        MiuixText(
-            text = text,
-            style = MiuixTheme.textStyles.body2,
-            color = MiuixTheme.colorScheme.onSurfaceContainer,
-            modifier = Modifier
-                .weight(1f)
-                .padding(top = 3.dp),
-        )
-    }
+        },
+    )
 }

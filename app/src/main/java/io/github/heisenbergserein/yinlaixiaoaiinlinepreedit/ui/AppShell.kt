@@ -1,4 +1,4 @@
-// 分发两种全宽沉浸折叠顶栏，并向共用内容交付系统内边距与折叠进度。
+// 分发两种全宽沉浸折叠顶栏，并向共用内容交付系统内边距。
 
 package io.github.heisenbergserein.yinlaixiaoaiinlinepreedit.ui
 
@@ -32,7 +32,7 @@ internal val MaxContentWidth = 840.dp
 internal fun AppShell(
     style: UiDesign,
     modifier: Modifier = Modifier,
-    content: @Composable (PaddingValues, () -> Float) -> Unit,
+    content: @Composable (PaddingValues) -> Unit,
 ) {
     when (style) {
         UiDesign.MD -> {
@@ -42,9 +42,14 @@ internal fun AppShell(
                 modifier = modifier
                     .fillMaxSize()
                     .nestedScroll(scrollBehavior.nestedScrollConnection),
+                containerColor = MaterialTheme.colorScheme.surface,
                 topBar = {
                     LargeTopAppBar(
                         modifier = Modifier.fillMaxWidth(),
+                        colors = TopAppBarDefaults.topAppBarColors(
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        ),
                         title = {
                             Column {
                                 Text(
@@ -65,7 +70,7 @@ internal fun AppShell(
                     )
                 },
                 content = { innerPadding ->
-                    content(innerPadding) { scrollBehavior.state.collapsedFraction }
+                    content(innerPadding)
                 },
             )
         }
@@ -87,7 +92,7 @@ internal fun AppShell(
                     )
                 },
                 content = { innerPadding ->
-                    content(innerPadding) { scrollBehavior.state.collapsedFraction }
+                    content(innerPadding)
                 },
             )
         }

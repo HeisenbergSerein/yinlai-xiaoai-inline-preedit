@@ -19,13 +19,7 @@ data class LocalInstallState(
     val hostStatus: PackageQueryStatus,
     val hostVersionName: String?,
     val managerStatus: PackageQueryStatus,
-) {
-    val hostInstalled: Boolean
-        get() = hostStatus == PackageQueryStatus.INSTALLED
-
-    val lsposedManagerInstalled: Boolean
-        get() = managerStatus == PackageQueryStatus.INSTALLED
-}
+)
 
 object StatusRepository {
     // 同步读取本机包元数据；调用者负责切换到 IO 调度器。

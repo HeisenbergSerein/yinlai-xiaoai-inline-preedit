@@ -29,22 +29,31 @@
     <string name="appearance_style_md">Material 3</string>
     <string name="appearance_style_miuix">Miuix</string>
     <string name="appearance_monet_title">莫奈取色</string>
-    <string name="appearance_monet_summary">跟随系统壁纸动态取色；关闭后使用固定品牌色，Android 12 以下使用固定色。</string>
+    <string name="appearance_monet_summary">跟随系统壁纸动态取色；关闭后使用固定砚青色，Android 12 以下使用固定砚青色。</string>
 
     <string name="diagnostics_heading">诊断</string>
     <string name="host_version_label">超级小爱输入法版本</string>
     <string name="manager_status_label">LSPosed 管理器</string>
-    <string name="local_check_note">模块是否已生效请在输入框实测，或查看 LSPosed 日志。本页不读取 Hook 结果。</string>
+    <string name="module_version_label">模块版本</string>
+    <string name="module_status_label">模块状态</string>
+    <string name="module_status_unknown">未知（模块终态不回传，以输入框实测或 LSPosed 日志为准）</string>
+    <string name="local_check_note">模块终态不回传本页，是否生效请在输入框实测，或查看 LSPosed 日志。复制内容不含输入内容。</string>
+    <string name="diagnostic_module_version_value">%1$s (%2$d)</string>
+    <string name="diagnostic_host_not_installed">未安装</string>
+    <string name="diagnostic_unknown">未知</string>
+    <string name="diagnostic_report_privacy">不含输入内容</string>
+    <string name="diagnostic_report_line_format">%1$s：%2$s</string>
+    <string name="copy_diagnostics">复制诊断信息</string>
+    <string name="diagnostics_copied">诊断信息已复制</string>
+
     <string name="value_loading">正在读取…</string>
-    <string name="value_not_installed">未检测到安装</string>
-    <string name="value_version_unknown">版本未知</string>
     <string name="value_detected">已检测到</string>
     <string name="value_not_detected">未检测到</string>
     <string name="refresh">重新检查本机信息</string>
     <string name="refreshing">正在检查…</string>
 
     <string name="about_heading">关于</string>
-    <string name="about_version">版本 1.0.5</string>
+    <string name="about_version">版本 %1$s</string>
     <string name="about_principle">移除白名单门槛，沿用宿主原生上框；逐键路径零新增 Hook、零模块分配，首次安装仍有冷路径开销。</string>
     <string name="about_privacy">零权限、零联网，不收集输入内容。</string>
     <string name="about_license">开源 · MIT 许可证</string>
