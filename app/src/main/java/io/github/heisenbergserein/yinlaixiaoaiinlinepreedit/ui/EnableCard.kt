@@ -3,6 +3,7 @@
 package io.github.heisenbergserein.yinlaixiaoaiinlinepreedit.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,6 +20,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import io.github.heisenbergserein.yinlaixiaoaiinlinepreedit.R
 import top.yukonga.miuix.kmp.basic.BasicComponent
@@ -59,6 +66,8 @@ private fun MaterialEnableCard(
         MaterialInstructionStep(2, stringResource(R.string.enable_step_two))
         MaterialInstructionStep(3, stringResource(R.string.enable_step_three))
 
+        MaterialInlinePreview()
+
         Text(
             text = stringResource(R.string.enable_native_behavior),
             style = MaterialTheme.typography.bodySmall,
@@ -98,7 +107,7 @@ private fun MaterialInstructionStep(
             modifier = Modifier
                 .defaultMinSize(minWidth = 32.dp, minHeight = 32.dp)
                 .background(
-                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+                    color = MaterialTheme.colorScheme.primaryContainer,
                     shape = CircleShape,
                 )
                 .padding(horizontal = 10.dp, vertical = 6.dp),
@@ -107,7 +116,7 @@ private fun MaterialInstructionStep(
             Text(
                 text = stringResource(R.string.step_number, number),
                 style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
             )
         }
 
@@ -141,6 +150,8 @@ private fun MiuixEnableCard(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            MiuixInlinePreview()
+
             MiuixText(
                 text = stringResource(R.string.enable_native_behavior),
                 style = MiuixTheme.textStyles.footnote1,
@@ -186,4 +197,88 @@ private fun MiuixInstructionStep(
             )
         },
     )
+}
+
+@Composable
+private fun MaterialInlinePreview() {
+    val description = stringResource(R.string.preview_description)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clearAndSetSemantics { contentDescription = description },
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.preview_heading),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .border(
+                    width = 1.dp,
+                    color = MaterialTheme.colorScheme.outline,
+                    shape = MaterialTheme.shapes.medium,
+                )
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+        ) {
+            Text(
+                text = buildAnnotatedString {
+                    withStyle(SpanStyle(textDecoration = TextDecoration.Underline)) {
+                        append("yin'lai")
+                    }
+                    append("|")
+                },
+                style = MaterialTheme.typography.bodyLarge,
+            )
+        }
+        Text(
+            text = stringResource(R.string.preview_candidates),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun MiuixInlinePreview() {
+    val description = stringResource(R.string.preview_description)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clearAndSetSemantics { contentDescription = description },
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        MiuixText(
+            text = stringResource(R.string.preview_heading),
+            style = MiuixTheme.textStyles.footnote1,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .border(
+                    width = 1.dp,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+                )
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+        ) {
+            MiuixText(
+                text = buildAnnotatedString {
+                    withStyle(SpanStyle(textDecoration = TextDecoration.Underline)) {
+                        append("yin'lai")
+                    }
+                    append("|")
+                },
+                style = MiuixTheme.textStyles.body1,
+            )
+        }
+        MiuixText(
+            text = stringResource(R.string.preview_candidates),
+            style = MiuixTheme.textStyles.body2,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+        )
+    }
 }

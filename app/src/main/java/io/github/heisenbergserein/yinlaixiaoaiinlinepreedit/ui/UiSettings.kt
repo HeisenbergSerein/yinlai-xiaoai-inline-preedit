@@ -16,8 +16,8 @@ enum class UiDesign {
 }
 
 data class UiSettings(
-    val design: UiDesign = UiDesign.MIUIX,
-    val monet: Boolean = true,
+    val design: UiDesign = UiDesign.MD,
+    val monet: Boolean = false,
 )
 
 val LocalUiDesign = staticCompositionLocalOf { UiSettings().design }
@@ -145,6 +145,7 @@ object UiSettingsStore {
     private const val PREFERENCES_NAME = "yinlai_ui_settings"
     private const val KEY_DESIGN = "design"
     private const val KEY_MONET = "monet"
+    private const val KEY_MD_DEFAULT_MIGRATED = "md_default_migrated_v15"
 
     private val stateLock = Any()
     private val mutableState = MutableStateFlow(UiSettings())
@@ -201,6 +202,25 @@ object UiSettingsStore {
     ) : UiSettingsPreferences {
         override fun readSettings(): UiSettings {
             val defaults = UiSettings()
+            // 1.0.15 一次性迁移：旧版已存的 Miuix 选择不再盖住新默认，升级后直接 MD + 固定雾海蓝。
+            // 迁移后用户再手动切回 Miuix / 打开莫奈，都会按其选择保留，不会反复覆盖。
+            val migrated = try {
+                preferences.getBoolean(KEY_MD_DEFAULT_MIGRATED, false)
+            } catch (_: Exception) {
+                false
+            }
+            if (!migrated) {
+                try {
+                    preferences.edit()
+                        .putString(KEY_DESIGN, defaults.design.name)
+                        .putBoolean(KEY_MONET, defaults.monet)
+                        .putBoolean(KEY_MD_DEFAULT_MIGRATED, true)
+                        .apply()
+                } catch (_: Exception) {
+                    // 写入失败不阻断启动；本次仍按新默认显示，下次启动重试迁移。
+                }
+                return defaults
+            }
             val design = try {
                 UiDesign.valueOf(
                     preferences.getString(KEY_DESIGN, defaults.design.name)
@@ -247,6 +267,7 @@ object UiSettingsStore {
         ) {
             editor.putString(KEY_DESIGN, settings.design.name)
             editor.putBoolean(KEY_MONET, settings.monet)
+            editor.putBoolean(KEY_MD_DEFAULT_MIGRATED, true)
         }
     }
 }

@@ -1,4 +1,4 @@
-// 砚青作为 Material 默认配色；按当前设计风格安装互斥的组件主题，并同步系统栏外观。
+// 雾海蓝作为 Material 默认配色（柔和海蓝，非高饱和企业蓝）；按当前设计风格安装互斥的组件主题，并同步系统栏外观。
 
 package io.github.heisenbergserein.yinlaixiaoaiinlinepreedit.ui.theme
 
@@ -27,6 +27,7 @@ import io.github.heisenbergserein.yinlaixiaoaiinlinepreedit.ui.UiSettings
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.ThemeController
+import top.yukonga.miuix.kmp.theme.darkColorScheme as miuixDarkColorScheme
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -56,105 +57,105 @@ fun YinlaiTheme(
                         useMonet && darkTheme -> dynamicDarkColorScheme(context)
                         useMonet -> dynamicLightColorScheme(context)
                         darkTheme -> darkColorScheme(
-                            primary = Color(0xFFB6C9E1),
-                            onPrimary = Color(0xFF24394F),
-                            primaryContainer = Color(0xFF3B526A),
-                            onPrimaryContainer = Color(0xFFDCE8F5),
-                            primaryFixed = Color(0xFFD9E5F3),
-                            primaryFixedDim = Color(0xFFB8CBE1),
-                            onPrimaryFixed = Color(0xFF152B43),
-                            onPrimaryFixedVariant = Color(0xFF2C435E),
-                            inversePrimary = Color(0xFF435B78),
-                            secondary = Color(0xFFBFCBD2),
-                            onSecondary = Color(0xFF29363E),
-                            secondaryContainer = Color(0xFF3A4851),
-                            onSecondaryContainer = Color(0xFFDCE5EA),
-                            secondaryFixed = Color(0xFFDCE4E9),
-                            secondaryFixedDim = Color(0xFFBFCBD2),
-                            onSecondaryFixed = Color(0xFF1D2B35),
-                            onSecondaryFixedVariant = Color(0xFF364450),
-                            tertiary = Color(0xFFB8D0CA),
-                            onTertiary = Color(0xFF263B37),
-                            tertiaryContainer = Color(0xFF3C5550),
-                            onTertiaryContainer = Color(0xFFDDEBE7),
-                            tertiaryFixed = Color(0xFFDEE9E6),
-                            tertiaryFixedDim = Color(0xFFB8D0CA),
-                            onTertiaryFixed = Color(0xFF182E2A),
-                            onTertiaryFixedVariant = Color(0xFF334844),
-                            background = Color(0xFF161A1C),
-                            onBackground = Color(0xFFE2E6E8),
-                            surface = Color(0xFF191D1F),
-                            onSurface = Color(0xFFE2E6E8),
-                            surfaceVariant = Color(0xFF41494F),
-                            onSurfaceVariant = Color(0xFFC1C9CE),
-                            surfaceTint = Color(0xFFB6C9E1),
-                            inverseSurface = Color(0xFFE2E6E8),
-                            inverseOnSurface = Color(0xFF2E3337),
+                            primary = Color(0xFFB9D6EC),
+                            onPrimary = Color(0xFF173A56),
+                            primaryContainer = Color(0xFF3A5F7A),
+                            onPrimaryContainer = Color(0xFFE3EFF8),
+                            primaryFixed = Color(0xFFD6E8F5),
+                            primaryFixedDim = Color(0xFFB9D6EC),
+                            onPrimaryFixed = Color(0xFF0E2E47),
+                            onPrimaryFixedVariant = Color(0xFF43769C),
+                            inversePrimary = Color(0xFF43769C),
+                            secondary = Color(0xFFBCCBD6),
+                            onSecondary = Color(0xFF243644),
+                            secondaryContainer = Color(0xFF3D5466),
+                            onSecondaryContainer = Color(0xFFD8E4EC),
+                            secondaryFixed = Color(0xFFD8E4EC),
+                            secondaryFixedDim = Color(0xFFBCCBD6),
+                            onSecondaryFixed = Color(0xFF13232E),
+                            onSecondaryFixedVariant = Color(0xFF3D5466),
+                            tertiary = Color(0xFFB5D2C9),
+                            onTertiary = Color(0xFF24413A),
+                            tertiaryContainer = Color(0xFF3A5A52),
+                            onTertiaryContainer = Color(0xFFD5E8E1),
+                            tertiaryFixed = Color(0xFFD5E8E1),
+                            tertiaryFixedDim = Color(0xFFB5D2C9),
+                            onTertiaryFixed = Color(0xFF162E29),
+                            onTertiaryFixedVariant = Color(0xFF3A5A52),
+                            background = Color(0xFF11181E),
+                            onBackground = Color(0xFFE2EAF0),
+                            surface = Color(0xFF11181E),
+                            onSurface = Color(0xFFE2EAF0),
+                            surfaceVariant = Color(0xFF414F59),
+                            onSurfaceVariant = Color(0xFFC2CFD8),
+                            surfaceTint = Color(0xFFB9D6EC),
+                            inverseSurface = Color(0xFFE2EAF0),
+                            inverseOnSurface = Color(0xFF28363F),
                             error = Color(0xFFFFB4AB),
                             onError = Color(0xFF690005),
                             errorContainer = Color(0xFF93000A),
                             onErrorContainer = Color(0xFFFFDAD6),
-                            outline = Color(0xFF8B949A),
-                            outlineVariant = Color(0xFF41494F),
+                            outline = Color(0xFF8A9AA6),
+                            outlineVariant = Color(0xFF414F59),
                             scrim = Color(0xFF000000),
-                            surfaceDim = Color(0xFF141719),
-                            surfaceBright = Color(0xFF33383B),
-                            surfaceContainerLowest = Color(0xFF141719),
-                            surfaceContainerLow = Color(0xFF1A1E20),
-                            surfaceContainer = Color(0xFF1E2224),
-                            surfaceContainerHigh = Color(0xFF282D30),
-                            surfaceContainerHighest = Color(0xFF33383B),
-                        )
+                            surfaceDim = Color(0xFF0C1217),
+                            surfaceBright = Color(0xFF333F48),
+                            surfaceContainerLowest = Color(0xFF0C1217),
+                            surfaceContainerLow = Color(0xFF18222A),
+                            surfaceContainer = Color(0xFF1C2831),
+                            surfaceContainerHigh = Color(0xFF27343E),
+                            surfaceContainerHighest = Color(0xFF333F48),
+                            )
                         else -> lightColorScheme(
-                            primary = Color(0xFF435B78),
+                            primary = Color(0xFF43769C),
                             onPrimary = Color(0xFFFFFFFF),
-                            primaryContainer = Color(0xFFD9E5F3),
-                            onPrimaryContainer = Color(0xFF152B43),
-                            primaryFixed = Color(0xFFD9E5F3),
-                            primaryFixedDim = Color(0xFFB8CBE1),
-                            onPrimaryFixed = Color(0xFF152B43),
-                            onPrimaryFixedVariant = Color(0xFF2C435E),
-                            inversePrimary = Color(0xFFB8CBE1),
-                            secondary = Color(0xFF505E69),
+                            primaryContainer = Color(0xFFD6E8F5),
+                            onPrimaryContainer = Color(0xFF173A56),
+                            primaryFixed = Color(0xFFD6E8F5),
+                            primaryFixedDim = Color(0xFFB9D6EC),
+                            onPrimaryFixed = Color(0xFF0E2E47),
+                            onPrimaryFixedVariant = Color(0xFF244E73),
+                            inversePrimary = Color(0xFFB9D6EC),
+                            secondary = Color(0xFF536878),
                             onSecondary = Color(0xFFFFFFFF),
-                            secondaryContainer = Color(0xFFDCE4E9),
-                            onSecondaryContainer = Color(0xFF1D2B35),
-                            secondaryFixed = Color(0xFFDCE4E9),
-                            secondaryFixedDim = Color(0xFFBFCBD2),
-                            onSecondaryFixed = Color(0xFF1D2B35),
-                            onSecondaryFixedVariant = Color(0xFF364450),
-                            tertiary = Color(0xFF4E625E),
+                            secondaryContainer = Color(0xFFD8E4EC),
+                            onSecondaryContainer = Color(0xFF1C2E3B),
+                            secondaryFixed = Color(0xFFD8E4EC),
+                            secondaryFixedDim = Color(0xFFBCCBD6),
+                            onSecondaryFixed = Color(0xFF13232E),
+                            onSecondaryFixedVariant = Color(0xFF3D5466),
+                            tertiary = Color(0xFF4E6B66),
                             onTertiary = Color(0xFFFFFFFF),
-                            tertiaryContainer = Color(0xFFDEE9E6),
-                            onTertiaryContainer = Color(0xFF182E2A),
-                            tertiaryFixed = Color(0xFFDEE9E6),
-                            tertiaryFixedDim = Color(0xFFB8D0CA),
-                            onTertiaryFixed = Color(0xFF182E2A),
-                            onTertiaryFixedVariant = Color(0xFF334844),
-                            background = Color(0xFFF7F8F7),
-                            onBackground = Color(0xFF191C1E),
-                            surface = Color(0xFFF7F8F7),
-                            onSurface = Color(0xFF191C1E),
-                            surfaceVariant = Color(0xFFDDE3E8),
-                            onSurfaceVariant = Color(0xFF40484E),
-                            surfaceTint = Color(0xFF435B78),
-                            inverseSurface = Color(0xFF2E3337),
-                            inverseOnSurface = Color(0xFFEFF1F2),
+                            tertiaryContainer = Color(0xFFD5E8E1),
+                            onTertiaryContainer = Color(0xFF1E3833),
+                            tertiaryFixed = Color(0xFFD5E8E1),
+                            tertiaryFixedDim = Color(0xFFB5D2C9),
+                            onTertiaryFixed = Color(0xFF162E29),
+                            onTertiaryFixedVariant = Color(0xFF3A5A52),
+                            background = Color(0xFFF7FAFC),
+                            onBackground = Color(0xFF18242E),
+                            surface = Color(0xFFF7FAFC),
+                            onSurface = Color(0xFF18242E),
+                            surfaceVariant = Color(0xFFDCE5EB),
+                            onSurfaceVariant = Color(0xFF41525E),
+                            surfaceTint = Color(0xFF43769C),
+                            inverseSurface = Color(0xFF2C3943),
+                            inverseOnSurface = Color(0xFFEAF2F8),
                             error = Color(0xFFBA1A1A),
                             onError = Color(0xFFFFFFFF),
                             errorContainer = Color(0xFFFFDAD6),
                             onErrorContainer = Color(0xFF410002),
-                            outline = Color(0xFF70787E),
-                            outlineVariant = Color(0xFFC5CDD2),
+                            outline = Color(0xFF6E7F8C),
+                            outlineVariant = Color(0xFFC3D0D9),
                             scrim = Color(0xFF000000),
-                            surfaceDim = Color(0xFFDDE3E8),
-                            surfaceBright = Color(0xFFF7F8F7),
+                            surfaceDim = Color(0xFFD9E3EA),
+                            surfaceBright = Color(0xFFF7FAFC),
                             surfaceContainerLowest = Color(0xFFFFFFFF),
-                            surfaceContainerLow = Color(0xFFF1F3F3),
-                            surfaceContainer = Color(0xFFEBEEEE),
-                            surfaceContainerHigh = Color(0xFFE5E9EB),
-                            surfaceContainerHighest = Color(0xFFDFE4E7),
-                        )
+                            surfaceContainerLow = Color(0xFFEFF5F9),
+                            surfaceContainer = Color(0xFFE8F0F5),
+                            surfaceContainerHigh = Color(0xFFE1EAF1),
+                            surfaceContainerHighest = Color(0xFFDAE5ED),
+                            )
                     }
                 }
 
@@ -168,14 +169,36 @@ fun YinlaiTheme(
             UiDesign.MIUIX -> {
                 val miuixController = remember(settings.monet) {
                     ThemeController(
-                        if (settings.monet) ColorSchemeMode.MonetSystem else ColorSchemeMode.System
+                        colorSchemeMode = if (settings.monet) {
+                            ColorSchemeMode.MonetSystem
+                        } else {
+                            ColorSchemeMode.System
+                        },
+                        // Miuix 深色纯黑 surface/background；MD 深灰不动。
+                        darkColors = miuixDarkColorScheme(
+                            surface = Color.Black,
+                            background = Color.Black,
+                        ),
                     )
                 }
 
-                MiuixTheme(
-                    controller = miuixController,
-                    content = content,
-                )
+                MiuixTheme(controller = miuixController) {
+                    // Monet 模式由系统动态色生成、会盖过 darkColors，
+                    // 深色在此把 surface/background 压回纯黑，其余动态色保留。
+                    // 内层主题常驻组合树，深浅切换不重建整页丢状态。
+                    val miuixColors = if (darkTheme) {
+                        MiuixTheme.colorScheme.copy(
+                            surface = Color.Black,
+                            background = Color.Black,
+                        )
+                    } else {
+                        MiuixTheme.colorScheme
+                    }
+                    MiuixTheme(
+                        colors = miuixColors,
+                        content = content,
+                    )
+                }
             }
         }
     }

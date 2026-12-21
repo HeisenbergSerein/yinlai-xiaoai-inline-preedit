@@ -51,6 +51,7 @@ fun YinlaiApp(
 
     val openManager = remember(context) { { openLsposedManager(context) } }
     val openSource = remember(context) { { openSourceRepository(context) } }
+    val openReleases = remember(context) { { openGithubReleases(context) } }
     val refresh = remember {
         {
             if (!refreshing) {
@@ -63,6 +64,7 @@ fun YinlaiApp(
 
     AppShell(
         style = settings.design,
+        onOpenReleases = openReleases,
         modifier = modifier.drawWithContent {
             drawContent()
             if (contentReady && readyDrawPosted.compareAndSet(false, true)) {

@@ -11,6 +11,8 @@ import io.github.heisenbergserein.yinlaixiaoaiinlinepreedit.R
 private const val SOURCE_URL =
     "https://github.com/HeisenbergSerein/yinlai-xiaoai-inline-preedit"
 
+private const val RELEASES_URL = "$SOURCE_URL/releases"
+
 internal fun openLsposedManager(context: Context) {
     try {
         val intent = context.packageManager.getLaunchIntentForPackage(
@@ -26,10 +28,14 @@ internal fun openLsposedManager(context: Context) {
     }
 }
 
-internal fun openSourceRepository(context: Context) {
+internal fun openSourceRepository(context: Context) = openExternalUrl(context, SOURCE_URL)
+
+internal fun openGithubReleases(context: Context) = openExternalUrl(context, RELEASES_URL)
+
+private fun openExternalUrl(context: Context, url: String) {
     try {
         context.startActivity(
-            Intent(Intent.ACTION_VIEW, SOURCE_URL.toUri()).apply {
+            Intent(Intent.ACTION_VIEW, url.toUri()).apply {
                 addCategory(Intent.CATEGORY_BROWSABLE)
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             },

@@ -1,7 +1,7 @@
 <!-- 集中保存界面文案，明确区分本机安装检查与 Hook 生效状态。 -->
 <resources>
     <string name="app_name">茵徕拼音</string>
-    <string name="module_description">解锁超级小爱输入法「拼音上框」：删白名单，走原生上框。</string>
+    <string name="module_description">解锁超级小爱输入法「拼音上框」：删白名单，走原生上框；全键盘、九键、笔画均可上框。</string>
     <string name="app_subtitle">解锁超级小爱输入法「拼音上框」</string>
 
     <string name="status_heading">本机检查</string>
@@ -18,7 +18,7 @@
     <string name="step_number">%1$d</string>
     <string name="enable_step_one">在 LSPosed 中启用本模块，作用域勾选「超级小爱输入法」。</string>
     <string name="enable_step_two">在系统应用设置中强行停止超级小爱输入法，或重启手机。</string>
-    <string name="enable_step_three">打开普通输入框打拼音，字母应直接上框，并带有下划线。</string>
+    <string name="enable_step_three">打开普通输入框打拼音，字母应直接上框，并带有下划线；九键、笔画同样可上框。</string>
     <string name="enable_native_behavior">密码框、数字框和英文子类型仍由输入法原生处理；模块不拦截输入。</string>
     <string name="open_lsposed">打开 LSPosed</string>
     <string name="manager_not_detected">未检测到独立管理器；若使用内置入口，请手动打开 LSPosed。</string>
@@ -29,7 +29,7 @@
     <string name="appearance_style_md">Material 3</string>
     <string name="appearance_style_miuix">Miuix</string>
     <string name="appearance_monet_title">莫奈取色</string>
-    <string name="appearance_monet_summary">跟随系统壁纸动态取色；关闭后使用固定砚青色，Android 12 以下使用固定砚青色。</string>
+    <string name="appearance_monet_summary">跟随系统壁纸动态取色；关闭后使用固定雾海蓝，Android 12 以下使用固定雾海蓝。</string>
 
     <string name="diagnostics_heading">诊断</string>
     <string name="host_version_label">超级小爱输入法版本</string>
@@ -54,10 +54,14 @@
 
     <string name="about_heading">关于</string>
     <string name="about_version">版本 %1$s</string>
-    <string name="about_principle">移除白名单门槛，沿用宿主原生上框；逐键路径零新增 Hook、零模块分配，首次安装仍有冷路径开销。</string>
+    <string name="about_principle">移除白名单门槛，沿用宿主原生上框，全键盘、九键、笔画均可上框；逐键路径零新增 Hook、零模块分配，首次安装仍有冷路径开销。</string>
     <string name="about_privacy">零权限、零联网，不收集输入内容。</string>
-    <string name="about_license">开源 · MIT 许可证</string>
+    <string name="about_license">开源 · MITNC 许可证</string>
     <string name="about_font">保留 MiSans 图标字形方案说明；当前图标未内嵌字体或 MiSans 字形轮廓。</string>
     <string name="open_github">在 GitHub 查看源码</string>
+    <string name="open_github_releases">查看 GitHub 发布版本</string>
+    <string name="preview_heading">上框效果示意</string>
+    <string name="preview_description">上框效果示意：输入 yin\'lai，拼音带下划线显示在输入框内</string>
+    <string name="preview_candidates">1 茵徕　2 银赖　3 引来</string>
     <string name="open_browser_failed">未能打开链接，请使用浏览器访问项目 GitHub 页面。</string>
 </resources>

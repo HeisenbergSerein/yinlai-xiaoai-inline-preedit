@@ -10,7 +10,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,14 +19,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -38,8 +36,6 @@ import top.yukonga.miuix.kmp.basic.Card as MiuixCard
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text as MiuixText
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-
-private val HeroShape = RoundedCornerShape(20.dp)
 
 @Composable
 internal fun HeroStatusSection(
@@ -88,28 +84,30 @@ private fun MaterialHeroStatusCard(
     title: String,
     statusDescription: String,
 ) {
-    Column(
+    // MD 合规阴影：主卡静止 Level 1（1dp），按下升 Level 2（3dp），
+    // 不再描边+填充混搭。
+    val pressedElevation = rememberPressedCardElevation()
+    Surface(
         modifier = Modifier
             .fillMaxWidth()
+            .then(pressedElevation.modifier)
             .animateContentSize(
                 animationSpec = spring(
                     dampingRatio = Spring.DampingRatioNoBouncy,
                     stiffness = Spring.StiffnessMediumLow,
                 ),
-            )
-            .clip(HeroShape)
-            .background(
-                color = MaterialTheme.colorScheme.primaryContainer,
-                shape = HeroShape,
-            )
-            .border(
-                width = 1.dp,
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
-                shape = HeroShape,
-            )
+            ),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        shadowElevation = pressedElevation.elevation,
+    ) {
+      Column(
+        modifier = Modifier
+            .fillMaxWidth()
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
+      ) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -129,7 +127,7 @@ private fun MaterialHeroStatusCard(
             Text(
                 text = stringResource(R.string.status_heading),
                 style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
             )
         }
 
@@ -143,7 +141,7 @@ private fun MaterialHeroStatusCard(
         Text(
             text = stringResource(presentation.message),
             style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f),
+            color = MaterialTheme.colorScheme.onPrimaryContainer,
         )
 
         Text(
@@ -151,6 +149,7 @@ private fun MaterialHeroStatusCard(
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onPrimaryContainer,
         )
+      }
     }
 }
 

@@ -3,13 +3,13 @@
 
 **解锁超级小爱输入法「拼音上框」。**
 
-![版本](https://img.shields.io/badge/version-1.0.5-4169E1)
+![版本](https://img.shields.io/badge/version-1.0.16-4169E1)
 ![Android](https://img.shields.io/badge/Android-10%2B-3DDC84)
-![许可证](https://img.shields.io/badge/license-MIT-7B61A8)
+![许可证](https://img.shields.io/badge/license-MITNC-7B61A8)
 
 <!-- 接入真实 CI 后再添加构建状态，不预先声明构建通过。 -->
 
-删掉白名单门槛，让拼音回到正在输入的地方。
+删掉白名单门槛，让拼音回到正在输入的地方。全键盘、九键、笔画均可上框（真机实测），跟随宿主原生组词；手写亦可上框，是否为宿主原有行为未确认，不计入模块效果。
 
 茵徕拼音是面向超级小爱输入法的开源 LSPosed 模块。它沿用宿主原生的 composing 上框能力，不接管输入连接，不另造输入引擎。
 
@@ -20,6 +20,8 @@
 | 操作 | 预期效果 |
 | --- | --- |
 | 输入第一个拼音字母 | 字母进入编辑框的 composing 区域，并带下划线 |
+| 九键 / 笔画输入 | 组词同样上框显示（真机实测），候选与提交沿用宿主原生逻辑 |
+| 手写输入 | 亦可上框；是否为宿主原有行为未确认，不宣称为模块带来的效果 |
 | 连续输入与中英混输 | 沿用宿主原生组合、候选与提交逻辑 |
 | 按下退格 | 上框中的拼音随宿主处理更新 |
 | 删除全部拼音 | composing 区域清空，不残留字母或下划线 |
@@ -84,7 +86,7 @@ Set.class.isAssignableFrom(field.getType())
 
 1. 安装模块 APK，在 LSPosed 中启用「茵徕拼音」，作用域仅勾选「超级小爱输入法」。
 2. 在系统应用设置中**强行停止**超级小爱输入法，或重启手机。仅从最近任务划走通常不足以重启输入法进程。
-3. 打开普通输入框输入拼音，确认字母直接上框并带下划线，再按下文验收矩阵检查其他输入场景。
+3. 打开普通输入框输入拼音，确认字母直接上框并带下划线；九键、笔画同样可上框。再按下文验收矩阵检查其他输入场景。
 
 返回模块界面，点击「刷新状态」，可重新检查本机宿主包、宿主版本及 LSPosed 管理器包的可见情况。打开页面和手动刷新只进行本地系统包元数据检查，不启动宿主，也不读取宿主运行时 Hook 状态。包状态区分已安装、明确未安装和查询未知；查询未知不会被文案断言为未安装。
 
@@ -185,7 +187,7 @@ Manifest 的 `<queries>` 仅用于包可见性查询，不是权限。AndroidX �
 
 ## 界面与优化清单
 
-- 默认 **Miuix + 莫奈开**，深浅色跟随系统。
+- 默认 **Material 3（雾海蓝）**，莫奈取色可手动开启，深浅色跟随系统。
 - `UiSettingsStore` 是唯一设置状态源；交互把变更函数交给 Store，Store 始终基于最新 StateFlow 状态计算新值，再使用 SharedPreferences 异步保存。
 - UI 状态锁不包住磁盘 `commit()`；`persistNow()` 使用独立磁盘锁并按 revision 重新捕获最新快照。异步 `apply()` 与同步写入共用该锁，过期快照会被丢弃，保证旧 `apply()` 不会晚于较新写入。
 - Material 3 Expressive 与 Miuix 只切换主题和外壳，卡片内容共用一份。
@@ -223,7 +225,7 @@ Miuix 模式的卡片、按钮、Switch、选择按钮、分隔线与进度指�
 | 配置 | 版本 |
 | --- | --- |
 | 包名 | `io.github.heisenbergserein.yinlaixiaoaiinlinepreedit` |
-| `versionName` / `versionCode` | `1.0.5` / `6` |
+| `versionName` / `versionCode` | `1.0.16` / `17` |
 | Android Gradle Plugin | `9.5.3` |
 | Kotlin | `2.5.0` |
 | Compose BOM | `2026.12.00` |
