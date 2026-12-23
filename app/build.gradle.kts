@@ -39,8 +39,8 @@ android {
         applicationId = "io.github.heisenbergserein.yinlaixiaoaiinlinepreedit"
         minSdk = 29
         targetSdk = 36
-        versionCode = 17
-        versionName = "1.0.16"
+        versionCode = 23
+        versionName = "1.1.0"
         vectorDrawables.useSupportLibrary = true
     }
 

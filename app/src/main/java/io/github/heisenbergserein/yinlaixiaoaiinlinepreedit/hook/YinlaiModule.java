@@ -60,6 +60,13 @@ public final class YinlaiModule extends XposedModule {
             }
             hostClassLoader = param.getClassLoader();
             attemptInstall();
+            try {
+                for (KeyFacePatch.Result r : KeyFacePatch.tryPatchAll(hostClassLoader, this::deoptimize)) {
+                    logDiagnostic(r.name + ":" + r.code.name().toLowerCase(Locale.ROOT) + ":" + r.detail);
+                }
+            } catch (Throwable throwable) {
+                logDiagnostic("patch:failed:" + throwableType(throwable));
+            }
             if (!isTerminal()) {
                 installApplicationHook();
             }
