@@ -22,7 +22,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import io.github.heisenbergserein.yinlaixiaoaiinlinepreedit.PackageNames;
 
 /**
- * 一次性内存修补宿主 dex 键面逻辑，零 Hook、零常驻、零写盘：拼音键面小写、v 显示 ü，英文恢复 v。
+ * 一次性内存修补宿主 dex 显示逻辑，零 Hook、零常驻、零写盘。三组独立成败：
+ * keyface 键面小写 v→ü；longpress 长按 v→Ü/ü；display 拼音显示 v→ü（只改显示末端）。
  */
 public final class KeyFacePatch {
     private static final String PROC_MAPS_PATH = "/proc/self/maps";
@@ -58,11 +59,54 @@ public final class KeyFacePatch {
 
     static final Site[] KEYFACE_SITES = {
             new Site("fq2.D", ORIGINAL_INSNS, applyPatch(ORIGINAL_INSNS), PATCH_OFFSET, ORIGINAL_BLOCK, PATCH_BLOCK)};
+    // 长按四站点：拼音 [Ü,_,ü] / 英文 [V,_,v]，构造点按 isEnglish 选择，默认选中 "_" 不变。
+    static final Site[] LONGPRESS_SITES = {
+            new Site("wc4.c",
+                    "1a04bb7d1a054fe61a06a0732430712c46050c0471102fba04000c167701928054000c1a131376001a14bb7d7709796913000c331a0485101a05e7ec38000500081504002803081505003800030028020754",
+                    "1a04bb7d1a0523ea380004001a054fe66e10698105000c062430712c46050c0471102fba04000c167701928054000c1a131376001a14bb7d7709796913000c331a158510390004001a15e7ec080415000000"),
+            new Site("wc4.b",
+                    "1a02bb7d1a034fe61a04a0732430712c24030c0271102fba02000c05770192803d000c09130276001a03bb7d12047709796902000c2f1a0285101a03e7ec380004000724280207343800030028020732",
+                    "1a02bb7d1a0323ea380004001a034fe66e10698103000c042430712c24030c0271102fba02000c05770192803d000c09130276001a03bb7d12047709796902000c2f1a048510390004001a04e7ec0742"),
+            new Site("if2.e",
+                    "1a00bb7d1a024fe61a08a0732430712c08020c0071102fba00000c1f131c76001a1dbb7d77080ab619000c321a0085101a02e7ec380f0500081e00002803081e0200380f030028020720",
+                    "1a00bb7d1a0223ea380f04001a024fe66e10698102000c082430712c08020c0071102fba00000c1f131c76001a1dbb7d77080ab619000c321a1e8510390f04001a1ee7ec08001e000000"),
+            new Site("h04.init",
+                    "1a09bb7d1a014fe61a02a0732430712c92010c0971102fba09000c04130176001a02bb7d7406957500000c095b0918531a0985101a06e7ec380a0400079328020763380a030028020769",
+                    "1a09bb7d1a0123ea380a04001a014fe66e10698101000c022430712c92010c0971102fba09000c04130176001a02bb7d7406957500000c095b0918531a038510390a04001a03e7ec0739"),
+            // 分号段恢复被 v/b 段压缩掉的 "："（句号键第4项）与 "；"（逗号键第3项）寄存器。
+            new Site("wc4.c;",
+                    "1a04ac101a06e8ec38000500081504002803081506003800030028020764",
+                    "1a15ac10390004001a15e8ec080415001a05e7ec1a06e8ec000000000000"),
+            new Site("wc4.b;",
+                    "1a02ac101a03e8ec380004000724280207343800030028020732",
+                    "1a04ac10390004001a04e8ec07421a03e7ec0835030000000000"),
+            new Site("if2.e;",
+                    "1a00ac101a08e8ec380f0500081e00002803081e0800380f030028020780",
+                    "1a1eac10390f04001a1ee8ec08001e001a02e7ec1a08e8ec000000000000"),
+            new Site("h04.init;",
+                    "1a09ac101a07e8ec380a0400079328020773380a030028020779",
+                    "1a03ac10390a04001a03e8ec07391a06e7ec1a07e8ec00000000")};
+
+    // 拼音显示两站点：输入框段用已过滤串 replace 后写 composing；候选只改第一参拼音串，手写提示不动。
+    static final Site[] DISPLAY_SITES = {
+            new Site("ph1.c",
+                    "620a22106e10e73800000c0a620422101f04e316380a040054a374047120c4c634000a0a380a19006e10b1cb08000c08620a099532a811006e10273900000c081a0a0e051a00000071308ec2ab000c0a6e206d25a800",
+                    "620a22106e10e73800000c0a620422101f04e316380a040054a374047120c4c634000a0a380a19006e10b1cb08000c08620a099532a811006e10273900000c08130a76001300fc006e305a81a7000c0a6e206d25a800"),
+            new Site("m96.c0",
+                    "6e100a8102006e100a810400120038030f0072100b8003000a013d01090072100b8002000a01390103002802070338030b00220208056204e857120070400120320411022203080512107040012023041103",
+                    "120038030f0072100b8003000a013d01090072100b8002000a01390103002810130176001303fc006e305a8112030c022203080512107040012023041103220208056204e857120070400120320411020000"),
+            new Site("cb2.p",
+                    "620222101f02e3163803050054337404280207c37120c4c632000a022073cc101a090e053803180038022a006e10b1cb01000c0262030995323222001f07cc1054725c3f71308ec2920d0c027220fd68240028152073c9113803ce0038020d006e10b1cb01000c0262030995323205007220fd68d4007801c38a1500",
+                    "6202221038030400543374047120c4c632000a026e10b1cb01000c03620e099533e3030012022073cc101a090e0538031800380225001f07cc1054725c3f71308ec2920d0c02130376001307fc006e305a8132070c027220fd68240028102073c9113803c900380205007220fd68d4007801c38a1500000000000000")};
+
     private static final class Group {
         final String name; final Site[] sites; final boolean multiHit;
         Group(String name, Site[] sites, boolean multiHit) { this.name = name; this.sites = sites; this.multiHit = multiHit; }
     }
-    private static final Group[] GROUPS = {new Group("keyface", KEYFACE_SITES, true)};
+    private static final Group[] GROUPS = {
+            new Group("keyface", KEYFACE_SITES, true),
+            new Group("longpress", LONGPRESS_SITES, false),
+            new Group("display", DISPLAY_SITES, false)};
 
     private KeyFacePatch() {}
 
@@ -100,7 +144,7 @@ public final class KeyFacePatch {
         Hit(Mapping mapping, long address) { this(KEYFACE_SITES[0], mapping, address); }
     }
 
-    /** 仅在主进程 onPackageReady 调用一次；失败静默降级不崩宿主。 */
+    /** 仅在主进程 onPackageReady 调用一次；三组独立成败，失败静默降级不崩宿主。 */
     public static List<Result> tryPatchAll(ClassLoader hostClassLoader, Deoptimizer deoptimizer) {
         if (!ATTEMPTED.compareAndSet(false, true)) {
             return Collections.singletonList(Result.failed("all", "already-attempted"));
@@ -206,14 +250,41 @@ public final class KeyFacePatch {
         return Result.patched(group.name, detail.toString(), confirmed);
     }
 
-    /** 整组齐了返回 hits（multiHit 组 1..MAX_HITS，其余每站点恰 1 次），否则 null。 */
+    /** 整组齐了返回 hits（multiHit 组 1..MAX_HITS，其余每站点恰 1 次），否则 null。单遍扫映射、逐块匹配全组签名。 */
     private static List<Hit> scanGroup(Group group, List<Mapping> mappings, DirectBufferAccess access,
             MappingKind kind, boolean[] incomplete) throws Throwable {
+        int maxHits = group.multiHit ? MAX_HITS : 1;
+        List<List<Hit>> hitsBySite = new ArrayList<>();
+        for (int i = 0; i < group.sites.length; i++) hitsBySite.add(new ArrayList<>());
+        byte[][] patterns = new byte[group.sites.length][];
+        int maxLen = 0;
+        for (int i = 0; i < patterns.length; i++) {
+            patterns[i] = group.sites[i].orig;
+            maxLen = Math.max(maxLen, patterns[i].length);
+        }
+        byte[] chunk = new byte[SCAN_CHUNK_BYTES];
+        for (Mapping m : mappings) {
+            if (m.kind != kind) continue;
+            long totalLen = m.end - m.start;
+            if (totalLen <= 0) continue;
+            if (totalLen > MAX_MAPPING_BYTES) { incomplete[0] = true; continue; }
+            List<List<Long>> local = new ArrayList<>();
+            int[] allowances = new int[patterns.length];
+            for (int i = 0; i < patterns.length; i++) {
+                local.add(new ArrayList<>());
+                allowances[i] = maxHits - hitsBySite.get(i).size();
+            }
+            scanBufferMulti(access.wrap(m.start, (int) totalLen, true), (int) totalLen, m.start,
+                    patterns, chunk, local, allowances);
+            for (int i = 0; i < patterns.length; i++) {
+                for (Long addr : local.get(i)) hitsBySite.get(i).add(new Hit(group.sites[i], m, addr));
+                if (hitsBySite.get(i).size() > maxHits) return null;
+            }
+        }
         List<Hit> all = new ArrayList<>();
-        for (Site site : group.sites) {
-            List<Hit> hits = scanMappings(mappings, access, site, group.multiHit ? MAX_HITS : 1, kind, incomplete);
-            if (group.multiHit ? (hits.isEmpty() || hits.size() > MAX_HITS) : hits.size() != 1) return null;
-            all.addAll(hits);
+        for (int i = 0; i < group.sites.length; i++) {
+            if (group.multiHit ? hitsBySite.get(i).isEmpty() : hitsBySite.get(i).size() != 1) return null;
+            all.addAll(hitsBySite.get(i));
         }
         return all;
     }
@@ -224,17 +295,52 @@ public final class KeyFacePatch {
 
     private static Executable[] resolveDeopt(String group, ClassLoader loader)
             throws ClassNotFoundException, NoSuchMethodException {
-        Class<?> fq2 = cls(loader, "fq2"), so2 = cls(loader, "so2"), q05 = cls(loader, "q05");
-        Method d = fq2.getDeclaredMethod("D", so2, boolean.class, boolean.class, q05);
-        if (d.getReturnType() != String.class) return null;
-        Method a = null;
-        for (Method m : fq2.getDeclaredMethods()) {
-            if (!"a".equals(m.getName()) || m.getReturnType() != void.class
-                    || m.getParameterCount() != 32 || m.getParameterTypes()[0] != so2) continue;
-            if (a != null) return null;
-            a = m;
+        switch (group) {
+            case "keyface": {
+                Class<?> fq2 = cls(loader, "fq2"), so2 = cls(loader, "so2"), q05 = cls(loader, "q05");
+                Method d = fq2.getDeclaredMethod("D", so2, boolean.class, boolean.class, q05);
+                if (d.getReturnType() != String.class) return null;
+                Method a = null;
+                for (Method m : fq2.getDeclaredMethods()) {
+                    if (!"a".equals(m.getName()) || m.getReturnType() != void.class
+                            || m.getParameterCount() != 32 || m.getParameterTypes()[0] != so2) continue;
+                    if (a != null) return null;
+                    a = m;
+                }
+                return a == null ? null : new Executable[]{d, a};
+            }
+            case "longpress": {
+                Class<?> wc4 = cls(loader, "wc4"), if2 = cls(loader, "if2"), h04 = cls(loader, "h04");
+                Class<?> q05 = cls(loader, "q05");
+                return new Executable[]{
+                        wc4.getDeclaredMethod("c", String.class, Integer.class, String.class, boolean.class,
+                                q05, float.class, Float.class, Float.class, List.class,
+                                float.class, float.class, float.class),
+                        wc4.getDeclaredMethod("b", String.class, Integer.class, String.class, boolean.class,
+                                float.class, float.class, float.class, float.class),
+                        if2.getDeclaredMethod("e", Integer.class, String.class, String.class, boolean.class),
+                        h04.getDeclaredConstructor(boolean.class, boolean.class, boolean.class)};
+            }
+            default: { // display
+                Class<?> ph1 = cls(loader, "ph1"), m96 = cls(loader, "m96"), vu5 = cls(loader, "vu5");
+                Class<?> vr = cls(loader, "vr"), ru1 = cls(loader, "ru1"), ej0 = cls(loader, "ej0");
+                Class<?> ky1 = cls(loader, "ky1"), cb2 = cls(loader, "cb2"), bj2 = cls(loader, "bj2");
+                Class<?> du1 = cls(loader, "du1"), ug1 = cls(loader, "ug1");
+                Class<?> svc = cls(loader, "com.mi.ime.MiInputMethodService");
+                Class<?> f0 = cls(loader, "kotlin.jvm.functions.Function0");
+                return new Executable[]{
+                        ph1.getDeclaredMethod("c", vr, int.class, ru1, ej0),
+                        m96.getDeclaredMethod("c0", String.class, String.class, List.class),
+                        vu5.getDeclaredMethod("y", svc, String.class, List.class, boolean.class, ky1),
+                        vu5.getDeclaredMethod("j", svc, List.class, String.class, List.class, boolean.class,
+                                du1, f0, ru1, boolean.class, Long.class, boolean.class, f0,
+                                Boolean.class, cls(loader, "cr2"), f0, String.class,
+                                cls(loader, "rv1"), int.class, int.class),
+                        ug1.getDeclaredMethod("p", Object.class),
+                        cb2.getDeclaredMethod("p", vr, bj2,
+                                cls(loader, "android.view.inputmethod.EditorInfo"), du1, f0, ru1)};
+            }
         }
-        return a == null ? null : new Executable[]{d, a};
     }
 
     private static String runDeopt(Deoptimizer deoptimizer, Executable executable) {
@@ -270,40 +376,33 @@ public final class KeyFacePatch {
         }
     }
 
-    private static List<Hit> scanMappings(
-            List<Mapping> mappings, DirectBufferAccess access, Site site, int maxHits,
-            MappingKind kind, boolean[] incomplete) throws Throwable {
-        List<Hit> hits = new ArrayList<>();
-        List<Long> localHits = new ArrayList<>();
-        byte[] chunk = new byte[SCAN_CHUNK_BYTES];
-        for (Mapping m : mappings) {
-            if (m.kind != kind) continue;
-            long totalLen = m.end - m.start;
-            if (totalLen < site.orig.length) continue;
-            if (totalLen > MAX_MAPPING_BYTES) { incomplete[0] = true; continue; }
-            ByteBuffer buffer = access.wrap(m.start, (int) totalLen, true);
-            localHits.clear();
-            scanBuffer(buffer, (int) totalLen, m.start, site.orig, chunk, localHits, maxHits - hits.size());
-            for (Long addr : localHits) {
-                hits.add(new Hit(site, m, addr));
-                if (hits.size() > maxHits) return hits;
-            }
-        }
-        return hits;
-    }
-
     static void scanBuffer(ByteBuffer buffer, int totalLen, long baseAddress,
                            byte[] pattern, byte[] chunk, List<Long> out, int remainingAllowance) {
-        if (pattern.length == 0 || chunk.length < pattern.length || remainingAllowance < 0) return;
-        int overlap = pattern.length - 1;
-        int stopSize = out.size() + remainingAllowance;
-        for (int offset = 0; totalLen - offset >= pattern.length; ) {
+        List<List<Long>> outs = new ArrayList<>();
+        outs.add(out);
+        scanBufferMulti(buffer, totalLen, baseAddress, new byte[][]{pattern}, chunk, outs,
+                new int[]{remainingAllowance});
+    }
+
+    /** 单遍读映射，逐块对全部签名匹配；块间重叠取最长签名，命中不重不漏。 */
+    static void scanBufferMulti(ByteBuffer buffer, int totalLen, long baseAddress,
+            byte[][] patterns, byte[] chunk, List<List<Long>> outs, int[] allowances) {
+        int maxLen = 0;
+        for (byte[] pattern : patterns) maxLen = Math.max(maxLen, pattern.length);
+        if (maxLen == 0 || chunk.length < maxLen) return;
+        int[] stopSizes = new int[patterns.length];
+        for (int i = 0; i < patterns.length; i++) stopSizes[i] = outs.get(i).size() + allowances[i];
+        for (int offset = 0; offset < totalLen; ) {
             int readLen = Math.min(chunk.length, totalLen - offset);
             buffer.position(offset);
             buffer.get(chunk, 0, readLen);
-            int uniqueLimit = readLen - overlap;
-            findMatches(chunk, readLen, pattern, baseAddress + offset, uniqueLimit, out, stopSize - out.size());
-            if (out.size() > stopSize || offset + readLen >= totalLen) break;
+            boolean last = offset + readLen >= totalLen;
+            int uniqueLimit = last ? readLen : readLen - (maxLen - 1);
+            for (int i = 0; i < patterns.length; i++) {
+                findMatches(chunk, readLen, patterns[i], baseAddress + offset, uniqueLimit,
+                        outs.get(i), stopSizes[i] - outs.get(i).size());
+            }
+            if (last) break;
             offset += uniqueLimit;
         }
     }

@@ -3,7 +3,7 @@
 
 **解锁超级小爱输入法「拼音上框」。**
 
-![版本](https://img.shields.io/badge/version-1.1.0-4169E1)
+![版本](https://img.shields.io/badge/version-1.1.1-4169E1)
 ![Android](https://img.shields.io/badge/Android-10%2B-3DDC84)
 ![许可证](https://img.shields.io/badge/license-MITNC-7B61A8)
 
@@ -26,6 +26,8 @@
 | 按下退格 | 上框中的拼音随宿主处理更新 |
 | 删除全部拼音 | composing 区域清空，不残留字母或下划线 |
 | 拼音键面 | 字母小写显示，v 键面显示 ü；英文模式恢复 v，Shift 大写（真机实测） |
+| 长按 v 键 | 拼音模式弹出 Ü / _ / ü，选中输入同字；英文模式恢复 V / _ / v（真机实测） |
+| 拼音显示 | 输入框与候选栏拼音串中的 v 显示为 ü（如 bixü / bi'xü），只改显示，选词上屏不变；英文不变（真机实测） |
 
 以上也是兼容性验收标准，不代表所有宿主版本与所有编辑框均已实测。自绘编辑器或未完整支持 Android composing 协议的应用，可能呈现不同效果。密码框、数字框和英文子类型应保留宿主原生行为，不能套用普通拼音输入框的显示预期。
 
@@ -226,7 +228,7 @@ Miuix 模式的卡片、按钮、Switch、选择按钮、分隔线与进度指�
 | 配置 | 版本 |
 | --- | --- |
 | 包名 | `io.github.heisenbergserein.yinlaixiaoaiinlinepreedit` |
-| `versionName` / `versionCode` | `1.1.0` / `23` |
+| `versionName` / `versionCode` | `1.1.1` / `25` |
 | Android Gradle Plugin | `9.5.3` |
 | Kotlin | `2.5.0` |
 | Compose BOM | `2026.12.00` |
